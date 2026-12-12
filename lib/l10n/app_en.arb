@@ -86,13 +86,10 @@
       }
     }
   },
-  "ringProgress": "{doneCount}/{total}",
+  "ringProgress": "{n}\nleft",
   "@ringProgress": {
     "placeholders": {
-      "doneCount": {
-        "type": "int"
-      },
-      "total": {
+      "n": {
         "type": "int"
       }
     }

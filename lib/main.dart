@@ -284,7 +284,8 @@ class _RoomPeek extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    l.ringProgress(finished, finished + due),
+                                    l.ringProgress(due),
+                                    textAlign: TextAlign.center,
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       fontWeight: FontWeight.w700,
                                     ),

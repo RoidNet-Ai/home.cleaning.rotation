@@ -32,7 +32,7 @@
   "packIntro": "هذه قائمة منفصلة لا تغيّر ترتيب التنظيف الدوري.",
   "chooseTime": "اختر مدة التنظيف",
   "roomStep": "خطتك لليوم",
-  "planDescription": "حوالي {n} دقيقة. نفّذ المهام بالترتيب وضع علامة على ما تنتهي منه.",
+  "planDescription": "الوقت التقريبي: ⁦{n}⁩ دقيقة. نفّذ المهام بالترتيب وضع علامة على ما تنتهي منه.",
   "@planDescription": {
     "placeholders": {
       "n": {
@@ -42,7 +42,7 @@
   },
   "skipRoom": "اقترح غرفة أخرى",
   "finish": "إنهاء تنظيف اليوم",
-  "progress": "أنجزت {doneCount} من {total}",
+  "progress": "المهام المنجزة: ⁦{doneCount}⁩ من أصل ⁦{total}⁩",
   "@progress": {
     "placeholders": {
       "doneCount": {
@@ -78,7 +78,7 @@
   "proBuy": "متابعة الشراء",
   "rotationPreview": "لمحة عن جدولك",
   "nextRoom": "التالية",
-  "dueTasks": "المهام المستحقة: {n}",
+  "dueTasks": "المهام المستحقة: ⁦{n}⁩",
   "@dueTasks": {
     "placeholders": {
       "n": {
@@ -86,13 +86,10 @@
       }
     }
   },
-  "ringProgress": "{doneCount} من {total}",
+  "ringProgress": "⁦{n}⁩\nمتبقية",
   "@ringProgress": {
     "placeholders": {
-      "doneCount": {
-        "type": "int"
-      },
-      "total": {
+      "n": {
         "type": "int"
       }
     }

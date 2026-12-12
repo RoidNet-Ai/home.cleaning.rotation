@@ -130,7 +130,7 @@ void main() {
       expect(find.text('غرف بيتك'), findsNothing);
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.byType(OutlinedButton), findsNWidgets(2));
-      expect(find.text('0 من 8'), findsOneWidget);
+      expect(find.text('\u20668\u2069\nمتبقية'), findsOneWidget);
       expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
       await t.tap(find.text('10 دقيقة'));
