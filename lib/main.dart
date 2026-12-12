@@ -305,12 +305,23 @@ class _RoomProgressRow extends StatelessWidget {
   }
 }
 
-class CleaningChoice extends StatelessWidget {
+class CleaningChoice extends ConsumerWidget {
   const CleaningChoice({super.key, required this.minutes});
   final int minutes;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
+    final rooms = ref.watch(catalogProvider).asData?.value;
+    final data = ref.watch(rotationProvider).asData?.value;
+    final now = ref.watch(clockProvider)();
+    final suggested = rooms == null || data == null
+        ? null
+        : (recommend(
+                rooms: rooms,
+                data: data,
+                now: now,
+                budget: minutes,
+              ).firstOrNull);
     return FocusPage(
       title: l.focusQuestion,
       eyebrow: l.minutes(context.num(minutes)),
@@ -323,23 +334,60 @@ class CleaningChoice extends StatelessWidget {
         ),
       ],
       children: [
-        FilledButton.icon(
-          onPressed: () => context.push('/plan/$minutes'),
-          icon: const Icon(Icons.repeat),
-          label: Text(l.rotation),
+        ChoiceCard(
+          icon: Icons.repeat,
+          title: l.rotation,
+          hint: l.rotationHint,
+          onTap: () => context.push('/plan/$minutes'),
         ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/packs/$minutes'),
-          icon: const Icon(Icons.checklist),
-          label: Text(l.packs),
+        const SizedBox(height: 12),
+        ChoiceCard(
+          icon: Icons.checklist,
+          title: l.packs,
+          hint: l.packsHint,
+          onTap: () => context.push('/packs/$minutes'),
         ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/rooms'),
-          icon: const Icon(Icons.tune),
-          label: Text(l.yourRooms),
+        const SizedBox(height: 12),
+        ChoiceCard(
+          icon: Icons.tune,
+          title: l.yourRooms,
+          hint: l.roomsHint,
+          onTap: () => context.push('/rooms'),
         ),
+        if (suggested != null) ...[
+          const SizedBox(height: 26),
+          Text(
+            l.suggestionNow,
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                roomIcon(suggested.room.icon),
+                color: Theme.of(context).colorScheme.primary,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  suggested.room.label(context.isArabic),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                l.tasksShort(context.num(suggested.tasks.length)),
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -680,6 +728,31 @@ class DonePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(proOffersProvider);
+    final today = dayNumber(ref.read(clockProvider)());
+    final data = ref.watch(rotationProvider).asData?.value;
+    final rooms = ref.watch(catalogProvider).asData?.value;
+    var tasks = 0, minutes = 0;
+    final touched = <String>{};
+    final next = data == null || rooms == null
+        ? null
+        : recommend(
+            rooms: rooms,
+            data: data,
+            now: ref.read(clockProvider)(),
+            budget: 10,
+          ).firstOrNull;
+    final nextRoom = next?.room;
+    if (data != null && rooms != null) {
+      for (final room in rooms) {
+        for (final chore in room.tasks) {
+          if (data.last[chore.id] == today) {
+            tasks++;
+            minutes += chore.minutes;
+            touched.add(room.id);
+          }
+        }
+      }
+    }
     return FocusPage(
       title: isPack ? context.l.packComplete : context.l.completeTitle,
       description: isPack ? context.l.packCompleteBody : context.l.completeBody,
@@ -693,7 +766,36 @@ class DonePage extends ConsumerWidget {
           child: Text(context.l.backHome),
         ),
       ],
-      children: const [],
+      children: [
+        if (tasks > 0)
+          TodaySummary(tasks: tasks, minutes: minutes, rooms: touched.length),
+        if (nextRoom != null) ...[
+          const SizedBox(height: 26),
+          Text(
+            context.l.nextUp,
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                roomIcon(nextRoom.icon),
+                color: Theme.of(context).colorScheme.primary,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                nextRoom.label(context.isArabic),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

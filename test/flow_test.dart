@@ -130,6 +130,9 @@ void main() {
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
       await t.tap(find.text('١٠ دقيقة'));
       await t.pumpAndSettle();
+      expect(find.text('لأي غرض تنظّف اليوم؟'), findsOneWidget);
+      expect(find.byType(ChoiceCard), findsNWidgets(3));
+      await t.runAsync(() => shot(t, 'cleaning-choose-ar.png'));
       await t.tap(find.text('التنظيف الدوري'));
       await t.pumpAndSettle();
       expect(find.text('المطبخ'), findsOneWidget);
@@ -152,6 +155,39 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('the completion screen shows the day that was actually done', (
+    t,
+  ) async {
+    await t.view.resetAndSetSize();
+    t.binding.platformDispatcher.localeTestValue = const Locale('ar');
+    addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
+    final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [catalogProvider.overrideWith((ref) async => rooms)],
+        child: const RepaintBoundary(key: boundary, child: CleaningApp()),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('١٠ دقيقة'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('التنظيف الدوري'));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(CheckboxListTile).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('إنهاء تنظيف اليوم'));
+    await t.pumpAndSettle();
+    expect(find.text('انتهيت لليوم'), findsOneWidget);
+    expect(find.byType(TodaySummary), findsOneWidget);
+    final summary = t.widget<TodaySummary>(find.byType(TodaySummary));
+    expect(summary.tasks, 1);
+    expect(summary.rooms, 1);
+    expect(summary.minutes, greaterThan(0));
+    expect(find.text('١'), findsWidgets);
+    await t.runAsync(() => shot(t, 'cleaning-done-ar.png'));
+    expect(t.takeException(), isNull);
+  });
 }
 
 extension on TestFlutterView {

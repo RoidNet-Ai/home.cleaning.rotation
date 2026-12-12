@@ -108,5 +108,42 @@
   "appearance": "المظهر",
   "appearanceSystem": "تلقائي",
   "appearanceLight": "فاتح",
-  "appearanceDark": "غامق"
+  "appearanceDark": "غامق",
+  "rotationHint": "غرفة واحدة كل مرة، بالترتيب.",
+  "packsHint": "قوائم جاهزة لمناسبة معيّنة.",
+  "roomsHint": "اختر الغرف التي تدخل في الدور.",
+  "suggestionNow": "اقتراحنا الآن",
+  "nextUp": "التالي في الدور",
+  "tasksShort": "{n} مهام",
+  "@tasksShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitTasks": "{n, plural, =0{مهام} one{مهمة} two{مهمتان} few{مهام} many{مهمة} other{مهمة}}",
+  "unitMinutes": "{n, plural, =0{دقائق} one{دقيقة} two{دقيقتان} few{دقائق} many{دقيقة} other{دقيقة}}",
+  "unitRooms": "{n, plural, =0{غرف} one{غرفة} two{غرفتان} few{غرف} many{غرفة} other{غرفة}}",
+  "@unitTasks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@unitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@unitRooms": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

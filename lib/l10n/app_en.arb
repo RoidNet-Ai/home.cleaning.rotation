@@ -108,5 +108,42 @@
   "appearance": "Appearance",
   "appearanceSystem": "System",
   "appearanceLight": "Light",
-  "appearanceDark": "Dark"
+  "appearanceDark": "Dark",
+  "rotationHint": "One room at a time, in order.",
+  "packsHint": "Ready-made lists for an occasion.",
+  "roomsHint": "Pick the rooms that join the rotation.",
+  "suggestionNow": "Our suggestion now",
+  "nextUp": "Next in the rotation",
+  "tasksShort": "{n} tasks",
+  "@tasksShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitTasks": "{n, plural, =0{tasks} one{task} other{tasks}}",
+  "unitMinutes": "{n, plural, =0{minutes} one{minute} other{minutes}}",
+  "unitRooms": "{n, plural, =0{rooms} one{room} other{rooms}}",
+  "@unitTasks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@unitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@unitRooms": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

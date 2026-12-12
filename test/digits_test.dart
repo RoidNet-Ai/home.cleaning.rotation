@@ -6,6 +6,8 @@ import 'package:home_cleaning_rotation/l10n/app_localizations.dart';
 import 'package:home_cleaning_rotation/ui_shared.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n_guard.dart';
+
 /// Guards the rule that Arabic UI never shows Latin digits.
 void main() {
   final arabic =
@@ -20,11 +22,21 @@ void main() {
       if (entry.key.startsWith('@')) continue;
       final value = entry.value;
       if (value is! String) continue;
-      if (latin.hasMatch(value) || latinDot.hasMatch(value)) {
+      final text = userVisibleText(value);
+      if (latin.hasMatch(text) || latinDot.hasMatch(text)) {
         offenders.add(entry.key);
       }
     }
     expect(offenders, isEmpty, reason: 'Latin numerals in: $offenders');
+  });
+
+  test('the guard reads plural branches, not just plain strings', () {
+    const leaky = '{n, plural, one{مهمة واحدة} other{3 مهام}}';
+    expect(RegExp(r'[0-9]').hasMatch(userVisibleText(leaky)), isTrue);
+    const clean = '{n, plural, one{مهمة واحدة} few{٣ مهام} other{مهمة}}';
+    final text = userVisibleText(clean);
+    expect(RegExp(r'[A-Za-z0-9]').hasMatch(text), isFalse, reason: text);
+    expect(text, contains('٣ مهام'));
   });
 
   testWidgets('Arabic getters render Arabic-Indic digits', (t) async {

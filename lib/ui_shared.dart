@@ -267,6 +267,74 @@ class FocusPage extends StatelessWidget {
   }
 }
 
+class ChoiceCard extends StatelessWidget {
+  const ChoiceCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title, hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              IconBadge(icon),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      hint,
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_left,
+                color: colors.onSurfaceVariant,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class IconBadge extends StatelessWidget {
   const IconBadge(this.icon, {super.key});
   final IconData icon;
@@ -387,6 +455,60 @@ class PolicyPage extends StatelessWidget {
           label: Text(terms ? l.fullTerms : l.portfolioPrivacy),
         ),
       ],
+    );
+  }
+}
+
+/// The day's real numbers, counted from what was actually marked done.
+class TodaySummary extends StatelessWidget {
+  const TodaySummary({
+    super.key,
+    required this.tasks,
+    required this.minutes,
+    required this.rooms,
+  });
+  final int tasks, minutes, rooms;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final l = context.l;
+    Widget stat(int value, String label) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            context.num(value),
+            style: theme.textTheme.headlineSmall!.copyWith(
+              fontWeight: FontWeight.w800,
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          stat(tasks, l.unitTasks(tasks)),
+          stat(minutes, l.unitMinutes(minutes)),
+          stat(rooms, l.unitRooms(rooms)),
+        ],
+      ),
     );
   }
 }
