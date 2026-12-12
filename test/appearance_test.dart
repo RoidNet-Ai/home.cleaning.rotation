@@ -1,8 +1,5 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,16 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-Future<void> shot(WidgetTester t, String name) async {
-  if (!const bool.fromEnvironment('VISUAL_QA')) return;
-  final render = t.renderObject<RenderRepaintBoundary>(
-    find.byKey(const ValueKey('capture')),
-  );
-  final image = await render.toImage(pixelRatio: 1.55);
-  final png = await image.toByteData(format: ui.ImageByteFormat.png);
-  File('/downloads/$name').writeAsBytesSync(png!.buffer.asUint8List());
-  image.dispose();
-}
+import 'render_harness.dart';
+
+Future<void> shot(WidgetTester t, String name) => capture(t, name);
 
 Future<void> pumpApp(WidgetTester t, Size size, {String locale = 'ar'}) async {
   SharedPreferencesAsyncPlatform.instance =
@@ -52,17 +42,7 @@ Future<void> pumpApp(WidgetTester t, Size size, {String locale = 'ar'}) async {
 }
 
 void main() {
-  setUpAll(() async {
-    for (final (family, file) in [
-      ('Almarai', File('assets/fonts/Almarai-Regular.ttf')),
-      ('Almarai', File('assets/fonts/Almarai-Bold.ttf')),
-      ('Almarai', File('assets/fonts/Almarai-ExtraBold.ttf')),
-    ]) {
-      final loader = FontLoader(family)
-        ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
-      await loader.load();
-    }
-  });
+  setUpAll(loadAppFonts);
 
   testWidgets('dark appearance is free and remembered', (t) async {
     SharedPreferencesAsyncPlatform.instance =
@@ -112,6 +92,17 @@ void main() {
       Theme.of(t.element(find.byType(Scaffold).first)).brightness,
       Brightness.light,
     );
+  });
+
+  testWidgets('the icon font is loaded, so icons are not empty squares', (
+    t,
+  ) async {
+    await expectIconsDrawn(t, [
+      Icons.settings_outlined,
+      Icons.soup_kitchen_outlined,
+      Icons.lock_outline,
+      Icons.chevron_right,
+    ]);
   });
 
   testWidgets('landscape phone shows the rooms and the plan without overflow', (

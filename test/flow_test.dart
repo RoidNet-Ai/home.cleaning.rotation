@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_cleaning_rotation/main.dart';
@@ -12,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'render_harness.dart';
 
 const boundary = ValueKey('capture');
 const writePreviews = bool.fromEnvironment('VISUAL_QA');
@@ -25,28 +26,7 @@ Future<void> shot(WidgetTester t, String name) async {
 }
 
 void main() {
-  setUpAll(() async {
-    final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-    final material = flutterRoot == null
-        ? null
-        : File(
-            '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-          );
-    final fonts = <(String, File)>[
-      ('Almarai', File('assets/fonts/Almarai-Regular.ttf')),
-      ('Almarai', File('assets/fonts/Almarai-Bold.ttf')),
-      ('Almarai', File('assets/fonts/Almarai-ExtraBold.ttf')),
-      ('NotoLatin', File('assets/fonts/NotoSans-Regular.ttf')),
-      ('NotoLatin', File('assets/fonts/NotoSans-Bold.ttf')),
-      if (material != null && material.existsSync())
-        ('MaterialIcons', material),
-    ];
-    for (final (family, file) in fonts) {
-      final loader = FontLoader(family)
-        ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
-      await loader.load();
-    }
-  });
+  setUpAll(loadAppFonts);
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
