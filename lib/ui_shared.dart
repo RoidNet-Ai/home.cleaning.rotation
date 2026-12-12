@@ -43,25 +43,75 @@ extension L10n on BuildContext {
 }
 
 ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
-  final colors = ColorScheme.fromSeed(
-    seedColor: AppConfig.seed,
-    brightness: brightness,
-  );
-  return ThemeData(
+  final dark = brightness == Brightness.dark;
+  final colors =
+      ColorScheme.fromSeed(
+        seedColor: AppConfig.seed,
+        brightness: brightness,
+      ).copyWith(
+        primary: dark ? const Color(0xFFF3B39B) : const Color(0xFF8C412C),
+        onPrimary: dark ? const Color(0xFF3D180C) : Colors.white,
+        surface: dark ? const Color(0xFF241C18) : const Color(0xFFFFFAF1),
+        onSurface: dark ? const Color(0xFFF2E2D6) : const Color(0xFF362D23),
+        surfaceContainerHigh: dark
+            ? const Color(0xFF362722)
+            : const Color(0xFFF3E2CE),
+        secondaryContainer: dark
+            ? const Color(0xFF49372A)
+            : const Color(0xFFECD5BD),
+        onSecondaryContainer: dark
+            ? const Color(0xFFF6D9C2)
+            : const Color(0xFF4D3226),
+        tertiaryContainer: dark
+            ? const Color(0xFF634033)
+            : const Color(0xFFEAC1AA),
+        onTertiaryContainer: dark
+            ? const Color(0xFFFBE4D5)
+            : const Color(0xFF673324),
+        outlineVariant: dark
+            ? const Color(0xFF6A4C3F)
+            : const Color(0xFFD5BBA1),
+      );
+  final base = ThemeData(
     useMaterial3: true,
     fontFamily: arabic ? 'Almarai' : null,
     fontFamilyFallback: const ['NotoLatin'],
     colorScheme: colors,
+  );
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(24));
+  return base.copyWith(
+    textTheme: base.textTheme.copyWith(
+      headlineMedium: base.textTheme.headlineMedium?.copyWith(
+        fontSize: 30,
+        fontWeight: FontWeight.w800,
+        height: 1.25,
+      ),
+      titleMedium: base.textTheme.titleMedium?.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+      bodyMedium: base.textTheme.bodyMedium?.copyWith(
+        fontSize: 16,
+        height: 1.5,
+      ),
+    ),
     scaffoldBackgroundColor: colors.surface,
+    cardTheme: CardThemeData(shape: shape, elevation: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 54),
+        shape: shape,
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 54),
+        shape: shape,
+      ),
     ),
   );
 }

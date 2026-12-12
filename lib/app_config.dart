@@ -5,7 +5,7 @@ abstract final class AppConfig {
   static const nameAr = 'جدول تنظيف البيت';
   static const packageName = 'com.roidnet.home.cleaning.rotation';
   static const packageSuffix = 'home.cleaning.rotation';
-  static const seed = Color(0xFF194E45);
+  static const seed = Color(0xFF8C412C);
   static const pageWidth = 590.0;
   static const pagePadding = 22.0;
   static const localeKey = 'app.locale';

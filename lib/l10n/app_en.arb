@@ -75,5 +75,15 @@
   "continueFree": "Continue for free",
   "proError": "Could not open the store. You can keep using the app.",
   "proBilling": "Renews every year until cancelled through your store account.",
-  "proBuy": "Continue to purchase"
+  "proBuy": "Continue to purchase",
+  "rotationPreview": "A look at your rotation",
+  "nextRoom": "Next",
+  "dueTasks": "Tasks due: {n}",
+  "@dueTasks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

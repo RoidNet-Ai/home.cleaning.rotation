@@ -113,41 +113,279 @@ IconData roomIcon(String name) => switch (name) {
 class BudgetButtons extends StatelessWidget {
   const BudgetButtons({super.key});
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Wrap(
+    spacing: 9,
+    runSpacing: 9,
     children: [
-      for (final (i, min) in budgets.indexed) ...[
-        if (i != 0) const SizedBox(height: 10),
-        if (i == 0)
-          FilledButton.icon(
-            onPressed: () => context.push('/choose/$min'),
-            icon: const Icon(Icons.timer_outlined),
-            label: Text(context.l.minutes(min)),
-          )
-        else
-          OutlinedButton.icon(
-            onPressed: () => context.push('/choose/$min'),
-            icon: const Icon(Icons.timer_outlined),
-            label: Text(context.l.minutes(min)),
-          ),
-      ],
+      for (final (i, min) in budgets.indexed)
+        SizedBox(
+          width: 99,
+          child: i == 0
+              ? FilledButton(
+                  onPressed: () => context.push('/choose/$min'),
+                  child: Text(context.l.minutes(min)),
+                )
+              : OutlinedButton(
+                  onPressed: () => context.push('/choose/$min'),
+                  child: Text(context.l.minutes(min)),
+                ),
+        ),
     ],
   );
 }
 
-class Home extends StatelessWidget {
+class Home extends ConsumerWidget {
   const Home({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final rooms = ref.watch(catalogProvider).asData?.value;
+    final data = ref.watch(rotationProvider).asData?.value;
+    final today = ref.watch(clockProvider)();
+    final rotation = rooms == null || data == null
+        ? const <Plan>[]
+        : recommend(rooms: rooms, data: data, now: today, budget: 40);
+    final current = rotation.firstOrNull?.room;
+    final next = rotation.skip(1).firstOrNull?.room;
+    final eligible = current?.tasks ?? const <Chore>[];
+    final day = dayNumber(today);
+    final due = current == null
+        ? 0
+        : eligible
+              .where(
+                (t) =>
+                    data!.last[t.id] == null ||
+                    day - data.last[t.id]! >= t.repeatDays,
+              )
+              .length;
+    final finished = current == null
+        ? 0
+        : eligible.where((t) => data!.last[t.id] == day).length;
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(23, 19, 23, 24),
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.home_outlined,
+                      color: theme.colorScheme.primary,
+                      size: 21,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(l.brand, style: theme.textTheme.labelLarge),
+                  ],
+                ),
+                const SizedBox(height: 23),
+                Text(
+                  l.homeEyebrow,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(l.homeTitle, style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 10),
+                Text(l.homeIntro, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 16),
+                const BudgetButtons(),
+                const SizedBox(height: 30),
+                if (current != null)
+                  _RoomPeek(
+                    room: current,
+                    next: next,
+                    finished: finished,
+                    due: due,
+                  )
+                else if (rooms != null && data != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(l.caughtUp, style: theme.textTheme.titleMedium),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoomPeek extends StatelessWidget {
+  const _RoomPeek({
+    required this.room,
+    required this.next,
+    required this.finished,
+    required this.due,
+  });
+  final Room room;
+  final Room? next;
+  final int finished, due;
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return FocusPage(
-      title: l.homeTitle,
-      eyebrow: l.homeEyebrow,
-      description: l.homeIntro,
-      icon: Icons.home_work_outlined,
-      children: const [BudgetButtons()],
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l.rotationPreview,
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                padding: const EdgeInsets.all(17),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Stack(
+                      alignment: AlignmentDirectional.topEnd,
+                      children: [
+                        SizedBox(
+                          height: 100,
+                          width: double.infinity,
+                          child: CustomPaint(
+                            painter: _RoomIllustration(
+                              colors,
+                              roomIcon(room.icon),
+                              Directionality.of(context),
+                            ),
+                          ),
+                        ),
+                        Semantics(
+                          label: l.progress(finished, finished + due),
+                          child: ExcludeSemantics(
+                            child: SizedBox.square(
+                              dimension: 44,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  SizedBox.expand(
+                                    child: CircularProgressIndicator(
+                                      value: finished / (finished + due),
+                                      strokeWidth: 5,
+                                      backgroundColor: colors.outlineVariant,
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                  Text(
+                                    '$finished',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      room.label(arabic(context)),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(l.dueTasks(due), style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ),
+            if (next != null) ...[
+              const SizedBox(width: 11),
+              SizedBox(
+                width: 58,
+                height: 165,
+                child: Tooltip(
+                  message: next!.label(arabic(context)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          roomIcon(next!.icon),
+                          color: colors.onSecondaryContainer,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l.nextRoom,
+                          style: theme.textTheme.labelSmall,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
+}
+
+class _RoomIllustration extends CustomPainter {
+  const _RoomIllustration(this.colors, this.icon, this.direction);
+  final ColorScheme colors;
+  final IconData icon;
+  final TextDirection direction;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = direction == TextDirection.rtl ? size.width - 56 : 56.0;
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(x, 51), width: 104, height: 85),
+      Paint()..color = colors.tertiaryContainer,
+    );
+    canvas.drawCircle(
+      Offset(x - 40, 17),
+      5,
+      Paint()..color = colors.primary.withValues(alpha: .65),
+    );
+    canvas.drawCircle(
+      Offset(x + 37, 83),
+      4,
+      Paint()..color = colors.primary.withValues(alpha: .60),
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontSize: 48,
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          color: colors.onTertiaryContainer,
+        ),
+      ),
+      textDirection: direction,
+    )..layout();
+    tp.paint(canvas, Offset(x - tp.width / 2, 51 - tp.height / 2));
+    tp.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_RoomIllustration oldDelegate) =>
+      oldDelegate.colors != colors ||
+      oldDelegate.icon != icon ||
+      oldDelegate.direction != direction;
 }
 
 class CleaningChoice extends StatelessWidget {
