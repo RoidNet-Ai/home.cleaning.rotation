@@ -493,20 +493,26 @@ class _PlanState extends ConsumerState<PlanPage> {
       });
 }
 
-class DonePage extends StatelessWidget {
+class DonePage extends ConsumerWidget {
   const DonePage({super.key, required this.isPack});
   final bool isPack;
   @override
-  Widget build(BuildContext context) => FocusPage(
-    title: isPack ? context.l.packComplete : context.l.completeTitle,
-    description: isPack ? context.l.packCompleteBody : context.l.completeBody,
-    icon: Icons.task_alt,
-    actions: [
-      FilledButton(
-        onPressed: () => context.go('/'),
-        child: Text(context.l.backHome),
-      ),
-    ],
-    children: const [PostValueOffer()],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(proOffersProvider);
+    return FocusPage(
+      title: isPack ? context.l.packComplete : context.l.completeTitle,
+      description: isPack ? context.l.packCompleteBody : context.l.completeBody,
+      icon: Icons.task_alt,
+      actions: [
+        FilledButton(
+          onPressed: () async {
+            await ref.read(purchaseIntroProvider).finish(context);
+            if (context.mounted) context.go('/');
+          },
+          child: Text(context.l.backHome),
+        ),
+      ],
+      children: const [],
+    );
+  }
 }
