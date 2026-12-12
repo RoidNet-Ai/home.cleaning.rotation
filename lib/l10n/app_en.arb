@@ -16,7 +16,7 @@
   "next": "Next",
   "tryAgain": "Try again",
   "homeTitle": "How much time do you have?",
-  "homeIntro": "Pick a time. We’ll give you one room and a short list that fits.",
+  "homeIntro": "Choose how much time you can spend today.",
   "homeEyebrow": "YOUR HOME, ONE ROOM AT A TIME",
   "minutes": "{n} min",
   "@minutes": {
@@ -69,5 +69,20 @@
   "yourRooms": "Your rooms",
   "roomsIntro": "Only include the spaces you actually have. Keep at least one room on.",
   "caughtUp": "You’re caught up",
-  "caughtUpBody": "Nothing else is due in your rooms today. Come back when you have time again."
+  "caughtUpBody": "Nothing else is due in your rooms today. Come back when you have time again.",
+  "focusQuestion": "What are you cleaning for?",
+  "proTitle": "Explore Pro",
+  "proUnavailable": "Purchases aren’t available yet. You can keep using the free features.",
+  "continueFree": "Continue for free",
+  "proLoading": "Checking availability…",
+  "proError": "Could not open the store. You can keep using the app.",
+  "proBilling": "Renews every year until cancelled through your store account.",
+  "proBuy": "Continue with {price}",
+  "@proBuy": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

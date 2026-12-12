@@ -7,3 +7,7 @@ The bilingual catalogue has 119 original tasks: 80 in ten household rooms or zon
 ## Verify
 
 Use Flutter 3.50.3 or the fleet-approved newer SDK. Run `flutter pub get`, `flutter analyze`, and `flutter test`. Physical-device smoke tests and native release signing remain separate. No store record is included. The shared RoidNet policy and terms are linked from Settings, alongside the app's specific privacy information and disclaimer.
+
+## Pro preparation
+
+Planned SKU: `home_cleaning_rotation_yearly` (yearly), entitlement `pro`. An optional Pro link appears only after the user has finished and saved a cleaning session; the free workflow keeps working. This build includes the paywall UI and an empty-catalog adapter only. No live billing, store products, trial, feature limits or promises, payment SDK, or RevenueCat connection are present. Implement the paid benefit, purchase verification/restore, and review native store and privacy configuration before enabling an offer.

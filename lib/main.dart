@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'l10n/app_localizations.dart';
 import 'rotation.dart';
 import 'ui_shared.dart';
+import 'pro.dart';
 
 void main() => runApp(const ProviderScope(child: CleaningApp()));
 
@@ -18,6 +19,13 @@ class _AppState extends ConsumerState<CleaningApp> {
   late final GoRouter router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const Home()),
+      GoRoute(
+        path: '/choose/:minutes',
+        builder: (_, s) => CleaningChoice(
+          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
+        ),
+      ),
+      GoRoute(path: '/pro', builder: (_, _) => const ProPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/privacy',
@@ -25,10 +33,18 @@ class _AppState extends ConsumerState<CleaningApp> {
       ),
       GoRoute(path: '/terms', builder: (_, _) => const PolicyPage(terms: true)),
       GoRoute(path: '/rooms', builder: (_, _) => const RoomsPage()),
-      GoRoute(path: '/packs', builder: (_, _) => const PacksPage()),
       GoRoute(
-        path: '/pack/:id',
-        builder: (_, s) => PackPage(id: s.pathParameters['id']!),
+        path: '/packs/:minutes',
+        builder: (_, s) => PacksPage(
+          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
+        ),
+      ),
+      GoRoute(
+        path: '/pack/:id/:minutes',
+        builder: (_, s) => PackPage(
+          id: s.pathParameters['id']!,
+          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
+        ),
       ),
       GoRoute(
         path: '/plan/:minutes',
@@ -95,8 +111,7 @@ IconData roomIcon(String name) => switch (name) {
 };
 
 class BudgetButtons extends StatelessWidget {
-  const BudgetButtons({super.key, this.pack});
-  final String? pack;
+  const BudgetButtons({super.key});
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,15 +120,13 @@ class BudgetButtons extends StatelessWidget {
         if (i != 0) const SizedBox(height: 10),
         if (i == 0)
           FilledButton.icon(
-            onPressed: () =>
-                context.push('/plan/$min${pack == null ? '' : '?pack=$pack'}'),
+            onPressed: () => context.push('/choose/$min'),
             icon: const Icon(Icons.timer_outlined),
             label: Text(context.l.minutes(min)),
           )
         else
           OutlinedButton.icon(
-            onPressed: () =>
-                context.push('/plan/$min${pack == null ? '' : '?pack=$pack'}'),
+            onPressed: () => context.push('/choose/$min'),
             icon: const Icon(Icons.timer_outlined),
             label: Text(context.l.minutes(min)),
           ),
@@ -132,6 +145,21 @@ class Home extends StatelessWidget {
       eyebrow: l.homeEyebrow,
       description: l.homeIntro,
       icon: Icons.home_work_outlined,
+      children: const [BudgetButtons()],
+    );
+  }
+}
+
+class CleaningChoice extends StatelessWidget {
+  const CleaningChoice({super.key, required this.minutes});
+  final int minutes;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return FocusPage(
+      title: l.focusQuestion,
+      eyebrow: l.minutes(minutes),
+      icon: Icons.cleaning_services_outlined,
       headerActions: [
         IconButton(
           tooltip: l.settings,
@@ -140,22 +168,22 @@ class Home extends StatelessWidget {
         ),
       ],
       children: [
-        const BudgetButtons(),
-        const SizedBox(height: 24),
-        const Divider(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.checklist),
-          title: Text(l.packs),
-          onTap: () => context.push('/packs'),
-          trailing: const Icon(Icons.chevron_right),
+        FilledButton.icon(
+          onPressed: () => context.push('/plan/$minutes'),
+          icon: const Icon(Icons.repeat),
+          label: Text(l.rotation),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.tune),
-          title: Text(l.yourRooms),
-          onTap: () => context.push('/rooms'),
-          trailing: const Icon(Icons.chevron_right),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/packs/$minutes'),
+          icon: const Icon(Icons.checklist),
+          label: Text(l.packs),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/rooms'),
+          icon: const Icon(Icons.tune),
+          label: Text(l.yourRooms),
         ),
       ],
     );
@@ -243,7 +271,8 @@ class _RoomsState extends ConsumerState<RoomsPage> {
 }
 
 class PacksPage extends ConsumerWidget {
-  const PacksPage({super.key});
+  const PacksPage({super.key, required this.minutes});
+  final int minutes;
   @override
   Widget build(BuildContext context, WidgetRef ref) => withRotation(
     ref,
@@ -263,7 +292,7 @@ class PacksPage extends ConsumerWidget {
               subtitle: Text(
                 l.progress(data.packs[room.id]?.length ?? 0, room.tasks.length),
               ),
-              onTap: () => context.push('/pack/${room.id}'),
+              onTap: () => context.push('/pack/${room.id}/$minutes'),
               trailing: const Icon(Icons.chevron_right),
             ),
         ],
@@ -273,8 +302,9 @@ class PacksPage extends ConsumerWidget {
 }
 
 class PackPage extends ConsumerStatefulWidget {
-  const PackPage({super.key, required this.id});
+  const PackPage({super.key, required this.id, required this.minutes});
   final String id;
+  final int minutes;
   @override
   ConsumerState<PackPage> createState() => _PackState();
 }
@@ -305,7 +335,12 @@ class _PackState extends ConsumerState<PackPage> {
       icon: roomIcon(room.icon),
       description: all ? l.packFinished : l.progress(count, room.tasks.length),
       children: [
-        if (!all) BudgetButtons(pack: room.id),
+        if (!all)
+          FilledButton(
+            onPressed: () =>
+                context.push('/plan/${widget.minutes}?pack=${room.id}'),
+            child: Text(l.continuePack),
+          ),
         if (count > 0)
           TextButton(
             onPressed: saving
@@ -472,6 +507,6 @@ class DonePage extends StatelessWidget {
         child: Text(context.l.backHome),
       ),
     ],
-    children: [],
+    children: const [PostValueOffer()],
   );
 }
