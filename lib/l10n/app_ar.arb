@@ -22,7 +22,7 @@
   "@minutes": {
     "placeholders": {
       "n": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -36,7 +36,7 @@
   "@planDescription": {
     "placeholders": {
       "n": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -46,10 +46,10 @@
   "@progress": {
     "placeholders": {
       "doneCount": {
-        "type": "int"
+        "type": "String"
       },
       "total": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -82,7 +82,7 @@
   "@dueTasks": {
     "placeholders": {
       "n": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -90,7 +90,7 @@
   "@ringProgress": {
     "placeholders": {
       "n": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -98,10 +98,10 @@
   "@sessionProgress": {
     "placeholders": {
       "doneCount": {
-        "type": "int"
+        "type": "String"
       },
       "total": {
-        "type": "int"
+        "type": "String"
       }
     }
   }

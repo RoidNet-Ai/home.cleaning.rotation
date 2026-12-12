@@ -148,7 +148,7 @@ void main() {
       expect(kitchen.bottom, lessThanOrEqualTo(bath.top));
       expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
-      await t.tap(find.text('10 دقيقة'));
+      await t.tap(find.text('١٠ دقيقة'));
       await t.pumpAndSettle();
       await t.tap(find.text('التنظيف الدوري'));
       await t.pumpAndSettle();

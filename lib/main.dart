@@ -123,11 +123,11 @@ class BudgetButtons extends StatelessWidget {
           child: i == 0
               ? FilledButton(
                   onPressed: () => context.push('/choose/$min'),
-                  child: Text(context.l.minutes(min)),
+                  child: Text(context.l.minutes(context.num(min))),
                 )
               : OutlinedButton(
                   onPressed: () => context.push('/choose/$min'),
-                  child: Text(context.l.minutes(min)),
+                  child: Text(context.l.minutes(context.num(min))),
                 ),
         ),
     ],
@@ -269,13 +269,13 @@ class _RoomProgressRow extends StatelessWidget {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 3),
-                Text(l.dueTasks(due), style: theme.textTheme.bodySmall),
+                Text(l.dueTasks(context.num(due)), style: theme.textTheme.bodySmall),
               ],
             ),
           ),
           const SizedBox(width: 11),
           Semantics(
-            label: l.progress(finished, count),
+            label: l.progress(context.num(finished), context.num(count)),
             child: ExcludeSemantics(
               child: SizedBox.square(
                 dimension: 47,
@@ -307,7 +307,7 @@ class CleaningChoice extends StatelessWidget {
     final l = context.l;
     return FocusPage(
       title: l.focusQuestion,
-      eyebrow: l.minutes(minutes),
+      eyebrow: l.minutes(context.num(minutes)),
       icon: Icons.cleaning_services_outlined,
       headerActions: [
         IconButton(
@@ -439,7 +439,10 @@ class PacksPage extends ConsumerWidget {
               leading: Icon(roomIcon(room.icon)),
               title: Text(room.label(arabic(context))),
               subtitle: Text(
-                l.progress(data.packs[room.id]?.length ?? 0, room.tasks.length),
+                l.progress(
+                  context.num(data.packs[room.id]?.length ?? 0),
+                  context.num(room.tasks.length),
+                ),
               ),
               onTap: () => context.push('/pack/${room.id}/$minutes'),
               trailing: const Icon(Icons.chevron_right),
@@ -482,7 +485,7 @@ class _PackState extends ConsumerState<PackPage> {
     return FocusPage(
       title: room.label(arabic(context)),
       icon: roomIcon(room.icon),
-      description: all ? l.packFinished : l.progress(count, room.tasks.length),
+      description: all ? l.packFinished : l.progress(context.num(count), context.num(room.tasks.length)),
       children: [
         if (!all)
           FilledButton(
@@ -586,7 +589,7 @@ class _PlanState extends ConsumerState<PlanPage> {
           title: plan.room.label(arabic(context)),
           icon: roomIcon(plan.room.icon),
           eyebrow: l.roomStep,
-          description: l.planDescription(plan.minutes),
+          description: l.planDescription(context.num(plan.minutes)),
           actions: [
             if (plans.length > 1 && checked.isEmpty)
               TextButton(
@@ -625,7 +628,10 @@ class _PlanState extends ConsumerState<PlanPage> {
           ],
           children: [
             Text(
-              l.sessionProgress(checked.length, plan.tasks.length),
+              l.sessionProgress(
+                context.num(checked.length),
+                context.num(plan.tasks.length),
+              ),
               style: Theme.of(context).textTheme.labelLarge,
             ),
             const SizedBox(height: 8),
@@ -636,7 +642,7 @@ class _PlanState extends ConsumerState<PlanPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              l.dueTasks(backlog),
+              l.dueTasks(context.num(backlog)),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -646,7 +652,7 @@ class _PlanState extends ConsumerState<PlanPage> {
                 controlAffinity: ListTileControlAffinity.leading,
                 value: checked.contains(t.id),
                 title: Text(t.label(arabic(context))),
-                subtitle: Text(l.minutes(t.minutes)),
+                subtitle: Text(l.minutes(context.num(t.minutes))),
                 onChanged: saving
                     ? null
                     : (v) => setState(() {
