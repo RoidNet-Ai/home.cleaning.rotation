@@ -85,5 +85,16 @@
         "type": "int"
       }
     }
+  },
+  "ringProgress": "{doneCount}/{total}",
+  "@ringProgress": {
+    "placeholders": {
+      "doneCount": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

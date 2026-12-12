@@ -271,7 +271,7 @@ class _RoomPeek extends StatelessWidget {
                           label: l.progress(finished, finished + due),
                           child: ExcludeSemantics(
                             child: SizedBox.square(
-                              dimension: 44,
+                              dimension: 69,
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
@@ -284,8 +284,10 @@ class _RoomPeek extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '$finished',
-                                    style: theme.textTheme.labelLarge,
+                                    l.ringProgress(finished, finished + due),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -308,7 +310,7 @@ class _RoomPeek extends StatelessWidget {
             if (next != null) ...[
               const SizedBox(width: 11),
               SizedBox(
-                width: 58,
+                width: 92,
                 height: 165,
                 child: Tooltip(
                   message: next!.label(arabic(context)),
@@ -329,6 +331,18 @@ class _RoomPeek extends StatelessWidget {
                           l.nextRoom,
                           style: theme.textTheme.labelSmall,
                           textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 4),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Text(
+                            next!.label(arabic(context)),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSecondaryContainer,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ],
                     ),

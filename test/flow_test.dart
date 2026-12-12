@@ -117,7 +117,7 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(
-        Directionality.of(t.element(find.text('قدّيش عندك وقت للتنظيف؟'))),
+        Directionality.of(t.element(find.text('كم عندك من وقت للتنظيف؟'))),
         TextDirection.rtl,
       );
       expect(
@@ -130,6 +130,8 @@ void main() {
       expect(find.text('غرف بيتك'), findsNothing);
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.byType(OutlinedButton), findsNWidgets(2));
+      expect(find.text('0 من 8'), findsOneWidget);
+      expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
       await t.tap(find.text('10 دقيقة'));
       await t.pumpAndSettle();
