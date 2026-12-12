@@ -50,6 +50,8 @@ void main() {
     await t.tap(find.byType(CheckboxListTile).first);
     await t.pumpAndSettle();
     await capture(t, 'cleaning-plan-checked-ar');
+    await t.tap(find.byType(CheckboxListTile).at(1));
+    await t.pumpAndSettle();
 
     await t.tap(find.text('إنهاء تنظيف اليوم'));
     await t.pumpAndSettle();

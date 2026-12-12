@@ -474,21 +474,24 @@ class TodaySummary extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l = context.l;
+    // The number owns its own line and outweighs its label: Arabic-Indic ١ is a
+    // single stroke, and at label size it reads as a letter, not a count.
     Widget stat(int value, String label) => Expanded(
       child: Column(
         children: [
           Text(
-            context.num(value),
-            style: theme.textTheme.headlineSmall!.copyWith(
+            '\u2066${context.num(value)}\u2069',
+            style: theme.textTheme.headlineMedium!.copyWith(
               fontWeight: FontWeight.w800,
               color: colors.primary,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 6),
           Text(
             label,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall!.copyWith(
+            style: theme.textTheme.labelMedium!.copyWith(
               color: colors.onSurfaceVariant,
             ),
           ),
