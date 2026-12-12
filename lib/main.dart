@@ -1,0 +1,477 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'l10n/app_localizations.dart';
+import 'rotation.dart';
+import 'ui_shared.dart';
+
+void main() => runApp(const ProviderScope(child: CleaningApp()));
+
+class CleaningApp extends ConsumerStatefulWidget {
+  const CleaningApp({super.key});
+  @override
+  ConsumerState<CleaningApp> createState() => _AppState();
+}
+
+class _AppState extends ConsumerState<CleaningApp> {
+  late final GoRouter router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const Home()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+      GoRoute(
+        path: '/privacy',
+        builder: (_, _) => const PolicyPage(terms: false),
+      ),
+      GoRoute(path: '/terms', builder: (_, _) => const PolicyPage(terms: true)),
+      GoRoute(path: '/rooms', builder: (_, _) => const RoomsPage()),
+      GoRoute(path: '/packs', builder: (_, _) => const PacksPage()),
+      GoRoute(
+        path: '/pack/:id',
+        builder: (_, s) => PackPage(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/plan/:minutes',
+        builder: (_, s) => PlanPage(
+          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
+          pack: s.uri.queryParameters['pack'],
+        ),
+      ),
+      GoRoute(
+        path: '/finish',
+        builder: (_, s) =>
+            DonePage(isPack: s.uri.queryParameters['pack'] == 'yes'),
+      ),
+    ],
+  );
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(languageProvider.notifier).restore();
+    });
+  }
+
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    debugShowCheckedModeBanner: false,
+    locale: Locale(ref.watch(languageProvider)),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    theme: buildTheme(
+      Brightness.light,
+      arabic: ref.watch(languageProvider) == 'ar',
+    ),
+    darkTheme: buildTheme(
+      Brightness.dark,
+      arabic: ref.watch(languageProvider) == 'ar',
+    ),
+    routerConfig: router,
+  );
+}
+
+const budgets = [10, 20, 40];
+bool arabic(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
+IconData roomIcon(String name) => switch (name) {
+  'kitchen' => Icons.soup_kitchen_outlined,
+  'bath' => Icons.bathtub_outlined,
+  'living' => Icons.weekend_outlined,
+  'bed' => Icons.bed_outlined,
+  'dining' => Icons.table_restaurant_outlined,
+  'entry' => Icons.door_front_door_outlined,
+  'laundry' => Icons.local_laundry_service_outlined,
+  'office' => Icons.desk_outlined,
+  'kids' => Icons.toys_outlined,
+  'outside' => Icons.yard_outlined,
+  'move' => Icons.inventory_2_outlined,
+  'guest' => Icons.people_outline,
+  _ => Icons.home_outlined,
+};
+
+class BudgetButtons extends StatelessWidget {
+  const BudgetButtons({super.key, this.pack});
+  final String? pack;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, min) in budgets.indexed) ...[
+        if (i != 0) const SizedBox(height: 10),
+        if (i == 0)
+          FilledButton.icon(
+            onPressed: () =>
+                context.push('/plan/$min${pack == null ? '' : '?pack=$pack'}'),
+            icon: const Icon(Icons.timer_outlined),
+            label: Text(context.l.minutes(min)),
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: () =>
+                context.push('/plan/$min${pack == null ? '' : '?pack=$pack'}'),
+            icon: const Icon(Icons.timer_outlined),
+            label: Text(context.l.minutes(min)),
+          ),
+      ],
+    ],
+  );
+}
+
+class Home extends StatelessWidget {
+  const Home({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return FocusPage(
+      title: l.homeTitle,
+      eyebrow: l.homeEyebrow,
+      description: l.homeIntro,
+      icon: Icons.home_work_outlined,
+      headerActions: [
+        IconButton(
+          tooltip: l.settings,
+          onPressed: () => context.push('/settings'),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ],
+      children: [
+        const BudgetButtons(),
+        const SizedBox(height: 24),
+        const Divider(),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.checklist),
+          title: Text(l.packs),
+          onTap: () => context.push('/packs'),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.tune),
+          title: Text(l.yourRooms),
+          onTap: () => context.push('/rooms'),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+      ],
+    );
+  }
+}
+
+Widget withRotation(
+  WidgetRef ref,
+  BuildContext context,
+  Widget Function(List<Room>, RotationData) build,
+) {
+  final rooms = ref.watch(catalogProvider);
+  final data = ref.watch(rotationProvider);
+  final l = context.l;
+  if (rooms.hasError || data.hasError) {
+    return FocusPage(
+      title: l.loadProblem,
+      children: [
+        OutlinedButton(
+          onPressed: () {
+            ref.invalidate(catalogProvider);
+            ref.invalidate(rotationProvider);
+          },
+          child: Text(l.tryAgain),
+        ),
+      ],
+    );
+  }
+  if (!rooms.hasValue || !data.hasValue) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
+  return build(rooms.requireValue, data.requireValue);
+}
+
+class RoomsPage extends ConsumerStatefulWidget {
+  const RoomsPage({super.key});
+  @override
+  ConsumerState<RoomsPage> createState() => _RoomsState();
+}
+
+class _RoomsState extends ConsumerState<RoomsPage> {
+  bool saving = false;
+  @override
+  Widget build(BuildContext context) =>
+      withRotation(ref, context, (rooms, data) {
+        final l = context.l;
+        final available = rooms.where((r) => r.routine);
+        final enabled = available
+            .where((r) => !data.disabled.contains(r.id))
+            .length;
+        return FocusPage(
+          title: l.yourRooms,
+          description: l.roomsIntro,
+          icon: Icons.tune,
+          children: [
+            for (final room in available)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(roomIcon(room.icon)),
+                title: Text(room.label(arabic(context))),
+                value: !data.disabled.contains(room.id),
+                onChanged:
+                    saving || (enabled == 1 && !data.disabled.contains(room.id))
+                    ? null
+                    : (v) async {
+                        setState(() => saving = true);
+                        try {
+                          await ref
+                              .read(rotationProvider.notifier)
+                              .setRoom(room.id, v);
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(l.storageProblem)),
+                            );
+                          }
+                        } finally {
+                          if (mounted) setState(() => saving = false);
+                        }
+                      },
+              ),
+          ],
+        );
+      });
+}
+
+class PacksPage extends ConsumerWidget {
+  const PacksPage({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => withRotation(
+    ref,
+    context,
+    (rooms, data) {
+      final l = context.l;
+      return FocusPage(
+        title: l.choosePack,
+        description: l.packIntro,
+        icon: Icons.checklist,
+        children: [
+          for (final room in rooms.where((r) => !r.routine))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(roomIcon(room.icon)),
+              title: Text(room.label(arabic(context))),
+              subtitle: Text(
+                l.progress(data.packs[room.id]?.length ?? 0, room.tasks.length),
+              ),
+              onTap: () => context.push('/pack/${room.id}'),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class PackPage extends ConsumerStatefulWidget {
+  const PackPage({super.key, required this.id});
+  final String id;
+  @override
+  ConsumerState<PackPage> createState() => _PackState();
+}
+
+class _PackState extends ConsumerState<PackPage> {
+  bool saving = false;
+  @override
+  Widget build(BuildContext context) => withRotation(ref, context, (
+    rooms,
+    data,
+  ) {
+    final l = context.l;
+    final room = rooms
+        .where((r) => !r.routine && r.id == widget.id)
+        .firstOrNull;
+    if (room == null) {
+      return FocusPage(
+        title: l.choosePack,
+        children: [
+          TextButton(onPressed: () => context.go('/'), child: Text(l.backHome)),
+        ],
+      );
+    }
+    final count = data.packs[room.id]?.length ?? 0;
+    final all = count == room.tasks.length;
+    return FocusPage(
+      title: room.label(arabic(context)),
+      icon: roomIcon(room.icon),
+      description: all ? l.packFinished : l.progress(count, room.tasks.length),
+      children: [
+        if (!all) BudgetButtons(pack: room.id),
+        if (count > 0)
+          TextButton(
+            onPressed: saving
+                ? null
+                : () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(l.resetTitle),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: Text(l.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: Text(l.resetPack),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !context.mounted) return;
+                    setState(() => saving = true);
+                    try {
+                      await ref.read(rotationProvider.notifier).reset(room);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l.storageProblem)),
+                        );
+                      }
+                    } finally {
+                      if (mounted) setState(() => saving = false);
+                    }
+                  },
+            child: Text(l.resetPack),
+          ),
+      ],
+    );
+  });
+}
+
+class PlanPage extends ConsumerStatefulWidget {
+  const PlanPage({super.key, required this.minutes, required this.pack});
+  final int minutes;
+  final String? pack;
+  @override
+  ConsumerState<PlanPage> createState() => _PlanState();
+}
+
+class _PlanState extends ConsumerState<PlanPage> {
+  List<Plan>? planList;
+  var index = 0;
+  final checked = <String>{};
+  bool saving = false;
+  @override
+  Widget build(BuildContext context) =>
+      withRotation(ref, context, (rooms, data) {
+        final l = context.l;
+        final plans = planList ??= recommend(
+          rooms: rooms,
+          data: data,
+          now: ref.read(clockProvider)(),
+          budget: budgets.contains(widget.minutes) ? widget.minutes : 10,
+          packId: widget.pack,
+        );
+        if (plans.isEmpty) {
+          return FocusPage(
+            title: widget.pack == null ? l.caughtUp : l.packFinished,
+            icon: Icons.check_circle_outline,
+            description: widget.pack == null ? l.caughtUpBody : null,
+            actions: [
+              FilledButton(
+                onPressed: () => context.go('/'),
+                child: Text(l.backHome),
+              ),
+            ],
+            children: [],
+          );
+        }
+        final plan = plans[index];
+        return FocusPage(
+          title: plan.room.label(arabic(context)),
+          icon: roomIcon(plan.room.icon),
+          eyebrow: l.roomStep,
+          description: l.planDescription(plan.minutes),
+          actions: [
+            if (plans.length > 1 && checked.isEmpty)
+              TextButton(
+                onPressed: saving
+                    ? null
+                    : () => setState(() => index = (index + 1) % plans.length),
+                child: Text(l.skipRoom),
+              ),
+            FilledButton.icon(
+              onPressed: saving || checked.isEmpty
+                  ? null
+                  : () async {
+                      setState(() => saving = true);
+                      try {
+                        await ref
+                            .read(rotationProvider.notifier)
+                            .finish(plan, checked);
+                        if (context.mounted) {
+                          context.go(
+                            '/finish${widget.pack != null ? '?pack=yes' : ''}',
+                          );
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l.storageProblem)),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => saving = false);
+                      }
+                    },
+              icon: const Icon(Icons.check),
+              label: Text(l.finish),
+            ),
+          ],
+          children: [
+            Text(
+              l.progress(checked.length, plan.tasks.length),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: checked.length / plan.tasks.length),
+            const SizedBox(height: 12),
+            for (final t in plan.tasks)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: checked.contains(t.id),
+                title: Text(t.label(arabic(context))),
+                subtitle: Text(l.minutes(t.minutes)),
+                onChanged: saving
+                    ? null
+                    : (v) => setState(() {
+                        if (v == true) {
+                          checked.add(t.id);
+                        } else {
+                          checked.remove(t.id);
+                        }
+                      }),
+              ),
+          ],
+        );
+      });
+}
+
+class DonePage extends StatelessWidget {
+  const DonePage({super.key, required this.isPack});
+  final bool isPack;
+  @override
+  Widget build(BuildContext context) => FocusPage(
+    title: isPack ? context.l.packComplete : context.l.completeTitle,
+    description: isPack ? context.l.packCompleteBody : context.l.completeBody,
+    icon: Icons.task_alt,
+    actions: [
+      FilledButton(
+        onPressed: () => context.go('/'),
+        child: Text(context.l.backHome),
+      ),
+    ],
+    children: [],
+  );
+}

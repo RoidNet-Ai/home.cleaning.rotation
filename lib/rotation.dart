@@ -1,0 +1,207 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'ui_shared.dart';
+
+class Chore {
+  const Chore(this.id, this.en, this.ar, this.minutes, this.repeatDays);
+  factory Chore.fromJson(Map<String, dynamic> m) => Chore(
+    m['id'] as String,
+    m['en'] as String,
+    m['ar'] as String,
+    m['minutes'] as int,
+    m['repeatDays'] as int,
+  );
+  final String id, en, ar;
+  final int minutes, repeatDays;
+  String label(bool arabic) => arabic ? ar : en;
+}
+
+class Room {
+  const Room(this.id, this.en, this.ar, this.icon, this.routine, this.tasks);
+  factory Room.fromJson(Map<String, dynamic> m) => Room(
+    m['id'] as String,
+    m['en'] as String,
+    m['ar'] as String,
+    m['icon'] as String,
+    m['routine'] as bool,
+    List.unmodifiable(
+      (m['tasks'] as List).cast<Map<String, dynamic>>().map(Chore.fromJson),
+    ),
+  );
+  final String id, en, ar, icon;
+  final bool routine;
+  final List<Chore> tasks;
+  String label(bool arabic) => arabic ? ar : en;
+}
+
+final catalogProvider = FutureProvider<List<Room>>(
+  (ref) async =>
+      readRooms(await rootBundle.loadString('assets/checklists.json')),
+);
+List<Room> readRooms(String s) => List.unmodifiable(
+  (jsonDecode(s) as List).cast<Map<String, dynamic>>().map(Room.fromJson),
+);
+final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
+class RotationData {
+  const RotationData({
+    this.last = const {},
+    this.disabled = const {},
+    this.packs = const {},
+  });
+  final Map<String, int> last;
+  final Set<String> disabled;
+  final Map<String, Set<String>> packs;
+
+  factory RotationData.decode(String? source) {
+    if (source == null) return const RotationData();
+    final m = jsonDecode(source) as Map<String, dynamic>;
+    return RotationData(
+      last: (m['last'] as Map).cast<String, int>(),
+      disabled: (m['disabled'] as List).cast<String>().toSet(),
+      packs: (m['packs'] as Map<String, dynamic>).map(
+        (k, v) => MapEntry(k, (v as List).cast<String>().toSet()),
+      ),
+    );
+  }
+
+  String encode() => jsonEncode({
+    'last': last,
+    'disabled': disabled.toList(),
+    'packs': packs.map((k, v) => MapEntry(k, v.toList())),
+  });
+}
+
+final rotationProvider = AsyncNotifierProvider<RotationStore, RotationData>(
+  RotationStore.new,
+);
+
+class RotationStore extends AsyncNotifier<RotationData> {
+  static const storageKey = 'rotation.v1';
+  @override
+  Future<RotationData> build() async =>
+      RotationData.decode(await ref.read(prefsProvider).getString(storageKey));
+
+  Future<void> _save(RotationData next) async {
+    await ref.read(prefsProvider).setString(storageKey, next.encode());
+    if (ref.mounted) state = AsyncData(next);
+  }
+
+  Future<void> setRoom(String id, bool enabled) async {
+    final old = state.requireValue;
+    final disabled = {...old.disabled};
+    if (enabled) {
+      disabled.remove(id);
+    } else {
+      disabled.add(id);
+    }
+    await _save(
+      RotationData(last: old.last, disabled: disabled, packs: old.packs),
+    );
+  }
+
+  Future<void> finish(Plan plan, Set<String> done) async {
+    final old = state.requireValue;
+    final valid = plan.tasks.map((t) => t.id).where(done.contains);
+    if (plan.room.routine) {
+      final today = dayNumber(ref.read(clockProvider)());
+      await _save(
+        RotationData(
+          last: {...old.last, for (final id in valid) id: today},
+          disabled: old.disabled,
+          packs: old.packs,
+        ),
+      );
+    } else {
+      await _save(
+        RotationData(
+          last: old.last,
+          disabled: old.disabled,
+          packs: {
+            ...old.packs,
+            plan.room.id: {...?old.packs[plan.room.id], ...valid},
+          },
+        ),
+      );
+    }
+  }
+
+  Future<void> reset(Room room) async {
+    final old = state.requireValue;
+    await _save(
+      RotationData(
+        last: old.last,
+        disabled: old.disabled,
+        packs: {...old.packs}..remove(room.id),
+      ),
+    );
+  }
+}
+
+int dayNumber(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+    Duration.millisecondsPerDay;
+
+class Plan {
+  const Plan(this.room, this.tasks);
+  final Room room;
+  final List<Chore> tasks;
+  int get minutes => tasks.fold(0, (sum, t) => sum + t.minutes);
+}
+
+List<Plan> recommend({
+  required List<Room> rooms,
+  required RotationData data,
+  required DateTime now,
+  required int budget,
+  String? packId,
+}) {
+  final today = dayNumber(now);
+  final plans = <(Plan, int, int, int)>[];
+  for (final (index, room) in rooms.indexed) {
+    if (packId == null
+        ? !room.routine || data.disabled.contains(room.id)
+        : room.routine || room.id != packId) {
+      continue;
+    }
+    final pending = room.routine
+        ? room.tasks.where((t) {
+            final day = data.last[t.id];
+            return day == null || today - day >= t.repeatDays;
+          }).toList()
+        : room.tasks
+              .where((t) => !(data.packs[room.id]?.contains(t.id) ?? false))
+              .toList();
+    final visible = <Chore>[];
+    var left = budget;
+    for (final t in pending) {
+      if (t.minutes <= left) {
+        visible.add(t);
+        left -= t.minutes;
+      }
+    }
+    if (visible.isEmpty) continue;
+    final completedToday = room.tasks
+        .where((t) => data.last[t.id] == today)
+        .length;
+    final newest = room.tasks
+        .map((t) => data.last[t.id] ?? -1)
+        .reduce((a, b) => a > b ? a : b);
+    plans.add((
+      Plan(room, List.unmodifiable(visible)),
+      completedToday,
+      newest,
+      index,
+    ));
+  }
+  plans.sort((a, b) {
+    final todayOrder = a.$2.compareTo(b.$2);
+    if (todayOrder != 0) return todayOrder;
+    final recency = a.$3.compareTo(b.$3);
+    return recency != 0 ? recency : a.$4.compareTo(b.$4);
+  });
+  return plans.map((e) => e.$1).toList(growable: false);
+}

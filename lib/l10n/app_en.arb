@@ -1,0 +1,73 @@
+{
+  "@@locale": "en",
+  "brand": "ROIDNET",
+  "settings": "Settings",
+  "arabic": "العربية",
+  "english": "English",
+  "language": "Language",
+  "privacy": "App privacy",
+  "terms": "Terms and disclaimer",
+  "developer": "Made by RoidNet",
+  "fullTerms": "Open RoidNet terms in a browser",
+  "portfolioPrivacy": "Open general RoidNet policy in a browser",
+  "cannotOpen": "Could not open the link.",
+  "cancel": "Cancel",
+  "done": "Done",
+  "next": "Next",
+  "tryAgain": "Try again",
+  "homeTitle": "How much time do you have?",
+  "homeIntro": "Pick a time. We’ll give you one room and a short list that fits.",
+  "homeEyebrow": "YOUR HOME, ONE ROOM AT A TIME",
+  "minutes": "{n} min",
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rotation": "Routine rotation",
+  "packs": "Cleaning packs",
+  "choosePack": "What are you getting ready for?",
+  "packIntro": "A separate checklist. Your regular rotation stays as it is.",
+  "chooseTime": "Choose a time for this room",
+  "roomStep": "YOUR PLAN FOR TODAY",
+  "planDescription": "About {n} min. Work through the list in order, and tick off what you finish.",
+  "@planDescription": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "skipRoom": "Suggest another room",
+  "finish": "Finish for today",
+  "progress": "{doneCount} of {total} checked",
+  "@progress": {
+    "placeholders": {
+      "doneCount": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "completeTitle": "Done for today",
+  "completeBody": "Checked tasks go to the back of the rotation. Anything unfinished stays on the list for next time.",
+  "packComplete": "Finished this session",
+  "packCompleteBody": "Your checked tasks are saved. Open this pack again to continue any remaining tasks.",
+  "packFinished": "All tasks in this pack are done.",
+  "resetPack": "Start this pack over",
+  "resetTitle": "Start this pack over?",
+  "continuePack": "Continue this pack",
+  "backHome": "Back to start",
+  "storageProblem": "Could not save on this device. Please try again.",
+  "loadProblem": "Could not load your rotation.",
+  "privacyBody": "This version keeps your language, completed chores and checklist progress on this device. It does not ask for an account, use tracking or send your cleaning activity to RoidNet. Uninstalling the app clears its local data. Links you choose to open are handled by your browser.",
+  "termsBody": "These are general household suggestions, not restoration, pest-control or professional safety advice. Follow the labels on your products and the care instructions for your surfaces. Never mix cleaning products. Skip anything you cannot do safely. For a rental, follow your lease and the landlord’s written move-out instructions. This independent app is not affiliated with any landlord, property manager or cleaning service.",
+  "yourRooms": "Your rooms",
+  "roomsIntro": "Only include the spaces you actually have. Keep at least one room on.",
+  "caughtUp": "You’re caught up",
+  "caughtUpBody": "Nothing else is due in your rooms today. Come back when you have time again."
+}

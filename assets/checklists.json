@@ -1,0 +1,979 @@
+[
+  {
+    "id": "kitchen",
+    "en": "Kitchen",
+    "ar": "المطبخ",
+    "icon": "kitchen",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "kitchen.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Clear the sink and put away clean dishes.",
+        "ar": "أفرغ الحوض وأعد الأطباق النظيفة إلى أماكنها."
+      },
+      {
+        "id": "kitchen.2",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Wipe crumbs and spills off the worktop.",
+        "ar": "امسح الفتات والبقع عن سطح العمل."
+      },
+      {
+        "id": "kitchen.3",
+        "minutes": 3,
+        "repeatDays": 2,
+        "en": "Wipe the cooled hob and the handles you touch most.",
+        "ar": "امسح سطح الموقد بعد أن يبرد والمقابض الأكثر استعمالاً."
+      },
+      {
+        "id": "kitchen.4",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Sweep under the table and along the worktop kickboard.",
+        "ar": "اكنس تحت الطاولة وعلى امتداد الحافة السفلية للخزائن."
+      },
+      {
+        "id": "kitchen.5",
+        "minutes": 5,
+        "repeatDays": 3,
+        "en": "Wipe splashes off the backsplash and dry the sink surround.",
+        "ar": "امسح الرذاذ عن الجدار الخلفي وجفّف ما حول الحوض."
+      },
+      {
+        "id": "kitchen.6",
+        "minutes": 6,
+        "repeatDays": 7,
+        "en": "Check the fridge shelf with leftovers and clean any spills.",
+        "ar": "تفقد رفّ بقايا الطعام في الثلاجة وامسح أي انسكاب."
+      },
+      {
+        "id": "kitchen.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Empty one cutlery drawer, remove crumbs and put everything back.",
+        "ar": "أفرغ درج أدوات مائدة واحداً وأزل الفتات ثم أعد الأدوات."
+      },
+      {
+        "id": "kitchen.8",
+        "minutes": 8,
+        "repeatDays": 30,
+        "en": "Wipe one shelf in a food cupboard and group opened packs.",
+        "ar": "امسح رفاً واحداً من خزانة الطعام واجمع العبوات المفتوحة معاً."
+      }
+    ]
+  },
+  {
+    "id": "bath",
+    "en": "Bathroom",
+    "ar": "الحمّام",
+    "icon": "bath",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "bath.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Clear the sink ledge and rinse away toothpaste spots.",
+        "ar": "رتّب حافة المغسلة وأزل بقايا معجون الأسنان."
+      },
+      {
+        "id": "bath.2",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Wipe the mirror and polish the tap with a soft cloth.",
+        "ar": "امسح المرآة ولمّع الصنبور بقطعة قماش ناعمة."
+      },
+      {
+        "id": "bath.3",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Wipe the toilet seat and flush handle with a separate cloth.",
+        "ar": "امسح مقعد المرحاض ومقبض السيفون بقطعة قماش منفصلة."
+      },
+      {
+        "id": "bath.4",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Hang up damp towels and replace the hand towel.",
+        "ar": "علّق المناشف الرطبة وبدّل منشفة اليدين."
+      },
+      {
+        "id": "bath.5",
+        "minutes": 5,
+        "repeatDays": 4,
+        "en": "Pick up loose hair and wipe the floor around the sink.",
+        "ar": "اجمع الشعر المتناثر وامسح الأرض حول المغسلة."
+      },
+      {
+        "id": "bath.6",
+        "minutes": 7,
+        "repeatDays": 7,
+        "en": "Wipe soap marks from the shower wall and rinse.",
+        "ar": "امسح آثار الصابون عن جدار الدش واشطفه."
+      },
+      {
+        "id": "bath.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Empty a toiletries shelf, wipe it and put daily items back first.",
+        "ar": "أفرغ رف المستلزمات وامسحه ثم أعد أغراضك اليومية أولاً."
+      },
+      {
+        "id": "bath.8",
+        "minutes": 8,
+        "repeatDays": 28,
+        "en": "Dust the reachable top of the door frame and vent cover.",
+        "ar": "أزل الغبار عن أعلى إطار الباب وغطاء التهوية إن كانا في متناولك."
+      }
+    ]
+  },
+  {
+    "id": "living",
+    "en": "Living room",
+    "ar": "غرفة الجلوس",
+    "icon": "living",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "living.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Return cups, dishes and loose items to their rooms.",
+        "ar": "أعد الأكواب والأطباق والأغراض المتفرقة إلى أماكنها."
+      },
+      {
+        "id": "living.2",
+        "minutes": 3,
+        "repeatDays": 2,
+        "en": "Clear and wipe the coffee table.",
+        "ar": "رتّب طاولة القهوة وامسحها."
+      },
+      {
+        "id": "living.3",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Fold throws and shake crumbs off the seat cushions.",
+        "ar": "اطوِ البطانيات الصغيرة وأزل الفتات عن وسائد الجلوس."
+      },
+      {
+        "id": "living.4",
+        "minutes": 5,
+        "repeatDays": 4,
+        "en": "Vacuum the main path and the edges of the rug.",
+        "ar": "اكنس مسار المشي الرئيسي وأطراف السجادة بالمكنسة الكهربائية."
+      },
+      {
+        "id": "living.5",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Dust the TV stand without spraying the screen.",
+        "ar": "أزل الغبار عن طاولة التلفاز من دون رشّ الشاشة."
+      },
+      {
+        "id": "living.6",
+        "minutes": 6,
+        "repeatDays": 10,
+        "en": "Vacuum beneath removable cushions if their care label allows.",
+        "ar": "اكنس تحت الوسائد القابلة للإزالة إذا كانت تعليمات العناية تسمح."
+      },
+      {
+        "id": "living.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Wipe fingerprints from the switch plate and door handle.",
+        "ar": "امسح آثار الأصابع عن إطار مفتاح الإضاءة ومقبض الباب."
+      },
+      {
+        "id": "living.8",
+        "minutes": 8,
+        "repeatDays": 28,
+        "en": "Dust one shelf and the space behind its objects.",
+        "ar": "أزل الغبار عن رفّ واحد وخلف الأغراض الموجودة عليه."
+      }
+    ]
+  },
+  {
+    "id": "bedroom",
+    "en": "Bedroom",
+    "ar": "غرفة النوم",
+    "icon": "bed",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "bedroom.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Clear the floor next to the bed and put laundry in the basket.",
+        "ar": "رتّب الأرض بجانب السرير وضع الملابس المتسخة في السلّة."
+      },
+      {
+        "id": "bedroom.2",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Clear and wipe the bedside table.",
+        "ar": "رتّب طاولة السرير وامسحها."
+      },
+      {
+        "id": "bedroom.3",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Put away clean clothes and hang anything being worn again.",
+        "ar": "أعد الملابس النظيفة وعلّق ما ستلبسه مرة أخرى."
+      },
+      {
+        "id": "bedroom.4",
+        "minutes": 5,
+        "repeatDays": 5,
+        "en": "Vacuum the path to the door and around the bed feet.",
+        "ar": "اكنس مسار الباب وحول قوائم السرير."
+      },
+      {
+        "id": "bedroom.5",
+        "minutes": 7,
+        "repeatDays": 7,
+        "en": "Change the pillowcases and sheets.",
+        "ar": "بدّل أغطية الوسائد وملاءات السرير."
+      },
+      {
+        "id": "bedroom.6",
+        "minutes": 5,
+        "repeatDays": 10,
+        "en": "Dust the windowsill and the top of the dresser.",
+        "ar": "أزل الغبار عن حافة النافذة وسطح خزانة الأدراج."
+      },
+      {
+        "id": "bedroom.7",
+        "minutes": 6,
+        "repeatDays": 14,
+        "en": "Sort one drawer and move out items that belong elsewhere.",
+        "ar": "رتّب درجاً واحداً وانقل ما لا ينتمي إليه إلى مكانه."
+      },
+      {
+        "id": "bedroom.8",
+        "minutes": 9,
+        "repeatDays": 28,
+        "en": "Vacuum the reachable area under the bed without moving heavy furniture.",
+        "ar": "اكنس الجزء الذي تصل إليه تحت السرير من دون تحريك أثاث ثقيل."
+      }
+    ]
+  },
+  {
+    "id": "dining",
+    "en": "Dining room",
+    "ar": "غرفة الطعام",
+    "icon": "dining",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "dining.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Clear the table and put loose items in their proper rooms.",
+        "ar": "أفرغ الطاولة وأعد الأغراض إلى غرفها."
+      },
+      {
+        "id": "dining.2",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Wipe the table and rinse or shake out placemats.",
+        "ar": "امسح الطاولة ونظّف مفارش الأطباق أو انفضها."
+      },
+      {
+        "id": "dining.3",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Sweep the floor beneath the seats.",
+        "ar": "اكنس الأرض تحت الكراسي."
+      },
+      {
+        "id": "dining.4",
+        "minutes": 4,
+        "repeatDays": 5,
+        "en": "Wipe sticky marks from chair backs and edges.",
+        "ar": "امسح البقع اللاصقة عن ظهور الكراسي وحوافها."
+      },
+      {
+        "id": "dining.5",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Dust the sideboard and group the things that live on it.",
+        "ar": "أزل الغبار عن الخزانة الجانبية ورتّب أغراضها."
+      },
+      {
+        "id": "dining.6",
+        "minutes": 6,
+        "repeatDays": 14,
+        "en": "Wipe one set of table and chair legs.",
+        "ar": "امسح قوائم الطاولة والكراسي."
+      },
+      {
+        "id": "dining.7",
+        "minutes": 7,
+        "repeatDays": 21,
+        "en": "Wipe the wall at hand height where chairs leave marks.",
+        "ar": "امسح آثار الكراسي عن الجدار في الجزء القريب منك."
+      },
+      {
+        "id": "dining.8",
+        "minutes": 8,
+        "repeatDays": 30,
+        "en": "Clean crumbs from a serving tray shelf and restack.",
+        "ar": "نظّف رف صواني التقديم من الفتات ثم رتّب الصواني."
+      }
+    ]
+  },
+  {
+    "id": "entry",
+    "en": "Entryway",
+    "ar": "مدخل البيت",
+    "icon": "entry",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "entry.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Put shoes on the rack and keep the doorway clear.",
+        "ar": "ضع الأحذية على الرف واترك ممر الباب خالياً."
+      },
+      {
+        "id": "entry.2",
+        "minutes": 3,
+        "repeatDays": 2,
+        "en": "Empty the key tray of receipts and wrappers.",
+        "ar": "أزل الإيصالات والأغلفة من صينية المفاتيح."
+      },
+      {
+        "id": "entry.3",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Shake out the doormat if you have a suitable spot.",
+        "ar": "انفض دعاسة الباب إن توفّر مكان مناسب."
+      },
+      {
+        "id": "entry.4",
+        "minutes": 4,
+        "repeatDays": 4,
+        "en": "Sweep grit behind the door and under the shoe rack.",
+        "ar": "اكنس الحصى والتراب خلف الباب وتحت رف الأحذية."
+      },
+      {
+        "id": "entry.5",
+        "minutes": 4,
+        "repeatDays": 7,
+        "en": "Wipe the handle, doorbell and reachable fingerprints.",
+        "ar": "امسح المقبض والجرس وآثار الأصابع التي تصل إليها."
+      },
+      {
+        "id": "entry.6",
+        "minutes": 5,
+        "repeatDays": 10,
+        "en": "Wipe the top shelf and hang loose bags.",
+        "ar": "امسح الرف العلوي وعلّق الحقائب المتفرقة."
+      },
+      {
+        "id": "entry.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Clean the washable mat following its care label.",
+        "ar": "نظّف الدعاسة القابلة للغسل حسب تعليمات العناية."
+      },
+      {
+        "id": "entry.8",
+        "minutes": 8,
+        "repeatDays": 30,
+        "en": "Sort seasonal shoes and make space for the pairs used this week.",
+        "ar": "رتّب الأحذية الموسمية وأفسح مكاناً للأحذية المستخدمة هذا الأسبوع."
+      }
+    ]
+  },
+  {
+    "id": "laundry",
+    "en": "Laundry area",
+    "ar": "ركن الغسيل",
+    "icon": "laundry",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "laundry.1",
+        "minutes": 3,
+        "repeatDays": 2,
+        "en": "Put detergent away and clear the top of the washer.",
+        "ar": "أعد المنظّف إلى مكانه وأفرغ سطح الغسالة."
+      },
+      {
+        "id": "laundry.2",
+        "minutes": 3,
+        "repeatDays": 3,
+        "en": "Gather loose pegs and put empty laundry baskets together.",
+        "ar": "اجمع ملاقط الغسيل ورتّب السلّات الفارغة."
+      },
+      {
+        "id": "laundry.3",
+        "minutes": 4,
+        "repeatDays": 4,
+        "en": "Wipe the laundry work surface and handles.",
+        "ar": "امسح سطح العمل في ركن الغسيل والمقابض."
+      },
+      {
+        "id": "laundry.4",
+        "minutes": 4,
+        "repeatDays": 5,
+        "en": "Sweep lint and dust out of the open floor area.",
+        "ar": "اكنس الوبر والغبار من المساحة المكشوفة."
+      },
+      {
+        "id": "laundry.5",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Check the dryer lint filter using the appliance instructions.",
+        "ar": "تفقد فلتر وبر المجفّف حسب تعليمات الجهاز."
+      },
+      {
+        "id": "laundry.6",
+        "minutes": 5,
+        "repeatDays": 10,
+        "en": "Clean visible drips around detergent bottles.",
+        "ar": "امسح آثار المنظّف حول العبوات."
+      },
+      {
+        "id": "laundry.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Wipe the basket bottoms and let them dry.",
+        "ar": "امسح قاع السلّات واتركها تجف."
+      },
+      {
+        "id": "laundry.8",
+        "minutes": 8,
+        "repeatDays": 30,
+        "en": "Dust a reachable shelf and sort spare laundry supplies.",
+        "ar": "أزل الغبار عن رف في المتناول ورتّب مستلزمات الغسيل الإضافية."
+      }
+    ]
+  },
+  {
+    "id": "office",
+    "en": "Desk or study",
+    "ar": "المكتب أو ركن الدراسة",
+    "icon": "office",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "office.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Remove cups and anything that belongs elsewhere.",
+        "ar": "أزل الأكواب والأغراض التي يجب إعادتها لأماكنها."
+      },
+      {
+        "id": "office.2",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Put loose papers into one pile for sorting later.",
+        "ar": "اجمع الأوراق المتفرقة في كومة واحدة لترتيبها لاحقاً."
+      },
+      {
+        "id": "office.3",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Wipe the clear part of the desk with a suitable cloth.",
+        "ar": "امسح الجزء الفارغ من المكتب بقطعة قماش مناسبة."
+      },
+      {
+        "id": "office.4",
+        "minutes": 4,
+        "repeatDays": 5,
+        "en": "Sweep or vacuum around the chair and desk legs.",
+        "ar": "اكنس حول الكرسي وقوائم المكتب."
+      },
+      {
+        "id": "office.5",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Dust the monitor stand and lamp base.",
+        "ar": "أزل الغبار عن حامل الشاشة وقاعدة المصباح."
+      },
+      {
+        "id": "office.6",
+        "minutes": 5,
+        "repeatDays": 10,
+        "en": "Sort pens and return supplies to one tray.",
+        "ar": "رتّب الأقلام وأعد اللوازم إلى صينية واحدة."
+      },
+      {
+        "id": "office.7",
+        "minutes": 6,
+        "repeatDays": 14,
+        "en": "Empty one small drawer and put frequently used items in front.",
+        "ar": "أفرغ درجاً صغيراً وضع الأغراض المتكررة الاستعمال في المقدمة."
+      },
+      {
+        "id": "office.8",
+        "minutes": 8,
+        "repeatDays": 30,
+        "en": "Dust the top of a low bookshelf and straighten one shelf.",
+        "ar": "أزل الغبار عن أعلى مكتبة منخفضة ورتّب رفاً واحداً."
+      }
+    ]
+  },
+  {
+    "id": "kids",
+    "en": "Play area",
+    "ar": "ركن اللعب",
+    "icon": "kids",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "kids.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Clear a walking path and put small loose pieces in a tray.",
+        "ar": "افسح مساراً للمشي وضع القطع الصغيرة المتناثرة في صينية."
+      },
+      {
+        "id": "kids.2",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Return books to an easy-to-reach shelf.",
+        "ar": "أعد الكتب إلى رف يسهل الوصول إليه."
+      },
+      {
+        "id": "kids.3",
+        "minutes": 4,
+        "repeatDays": 2,
+        "en": "Put matching toys together so sets stay usable.",
+        "ar": "اجمع كل مجموعة ألعاب في مكان واحد كي تبقى قطعها معاً."
+      },
+      {
+        "id": "kids.4",
+        "minutes": 5,
+        "repeatDays": 3,
+        "en": "Wipe the play table with a surface-safe cloth.",
+        "ar": "امسح طاولة اللعب بقطعة قماش مناسبة للسطح."
+      },
+      {
+        "id": "kids.5",
+        "minutes": 5,
+        "repeatDays": 5,
+        "en": "Vacuum crumbs from the edges of the play mat.",
+        "ar": "اكنس الفتات من حواف بساط اللعب."
+      },
+      {
+        "id": "kids.6",
+        "minutes": 6,
+        "repeatDays": 10,
+        "en": "Wipe one toy bin and let it dry before refilling.",
+        "ar": "امسح صندوق ألعاب واحداً واتركه يجف قبل إعادة اللعب إليه."
+      },
+      {
+        "id": "kids.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Sort one drawer of art supplies and remove dried-up items.",
+        "ar": "رتّب درج أدوات رسم واحداً وأخرج الأقلام أو الألوان الجافّة."
+      },
+      {
+        "id": "kids.8",
+        "minutes": 8,
+        "repeatDays": 30,
+        "en": "Group the toys that get used together and clear one empty shelf.",
+        "ar": "اجمع الألعاب التي تُستخدم معاً وأفرغ رفاً واحداً."
+      }
+    ]
+  },
+  {
+    "id": "balcony",
+    "en": "Balcony or patio",
+    "ar": "الشرفة أو الفناء",
+    "icon": "outside",
+    "routine": true,
+    "tasks": [
+      {
+        "id": "balcony.1",
+        "minutes": 3,
+        "repeatDays": 2,
+        "en": "Collect litter from the open floor, away from the rail.",
+        "ar": "اجمع المخلفات عن الأرض وابقَ بعيداً عن الدرابزين."
+      },
+      {
+        "id": "balcony.2",
+        "minutes": 4,
+        "repeatDays": 3,
+        "en": "Clear the path to the door and put away loose items.",
+        "ar": "أفسح الطريق إلى الباب ورتّب الأغراض المتفرقة."
+      },
+      {
+        "id": "balcony.3",
+        "minutes": 4,
+        "repeatDays": 4,
+        "en": "Wipe the outdoor table if it is within easy reach.",
+        "ar": "امسح الطاولة الخارجية إذا كانت في متناولك."
+      },
+      {
+        "id": "balcony.4",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Sweep around the door track with a small brush.",
+        "ar": "اكنس حول سكة الباب بفرشاة صغيرة."
+      },
+      {
+        "id": "balcony.5",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Empty dry fallen leaves from one planter tray.",
+        "ar": "أزل الأوراق الجافة المتساقطة من صينية نبات واحدة."
+      },
+      {
+        "id": "balcony.6",
+        "minutes": 6,
+        "repeatDays": 10,
+        "en": "Wipe reachable chair seats and let them dry.",
+        "ar": "امسح مقاعد الكراسي التي تصل إليها واتركها تجف."
+      },
+      {
+        "id": "balcony.7",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Check the floor for loose plant ties and old packaging.",
+        "ar": "تفقد الأرض واجمع أربطة النباتات والعبوات القديمة."
+      },
+      {
+        "id": "balcony.8",
+        "minutes": 8,
+        "repeatDays": 28,
+        "en": "Sort one outdoor storage crate without lifting heavy items.",
+        "ar": "رتّب صندوق تخزين خارجي واحداً دون رفع أغراض ثقيلة."
+      }
+    ]
+  },
+  {
+    "id": "guest_entry",
+    "en": "Guest arrival · Entry and living",
+    "ar": "قبل وصول الضيوف · المدخل والجلوس",
+    "icon": "guest",
+    "routine": false,
+    "tasks": [
+      {
+        "id": "guest_entry.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Make space on the shoe rack and clear the way in.",
+        "ar": "أفسح مكاناً على رف الأحذية واترك المدخل خالياً."
+      },
+      {
+        "id": "guest_entry.2",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Collect cups and keys from the sitting area.",
+        "ar": "اجمع الأكواب والمفاتيح من منطقة الجلوس."
+      },
+      {
+        "id": "guest_entry.3",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Wipe the coffee table and set out clean coasters.",
+        "ar": "امسح طاولة القهوة وضع قواعد أكواب نظيفة."
+      },
+      {
+        "id": "guest_entry.4",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Clear a seat and fold the loose blankets.",
+        "ar": "أفرغ مقعداً واطوِ البطانيات المتفرقة."
+      },
+      {
+        "id": "guest_entry.5",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Sweep the path guests will walk through.",
+        "ar": "اكنس المسار الذي سيمشي فيه الضيوف."
+      },
+      {
+        "id": "guest_entry.6",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Clear a spot for coats or bags.",
+        "ar": "أفسح مكاناً للمعاطف أو الحقائب."
+      }
+    ]
+  },
+  {
+    "id": "guest_bath",
+    "en": "Guest arrival · Bathroom",
+    "ar": "قبل وصول الضيوف · الحمّام",
+    "icon": "guest",
+    "routine": false,
+    "tasks": [
+      {
+        "id": "guest_bath.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Refill hand soap and check toilet paper.",
+        "ar": "عبّئ صابون اليدين وتفقد ورق المرحاض."
+      },
+      {
+        "id": "guest_bath.2",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Put out a clean hand towel.",
+        "ar": "ضع منشفة يدين نظيفة."
+      },
+      {
+        "id": "guest_bath.3",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Wipe the mirror, sink and tap.",
+        "ar": "امسح المرآة والمغسلة والصنبور."
+      },
+      {
+        "id": "guest_bath.4",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Wipe the toilet touch points with a separate cloth.",
+        "ar": "امسح نقاط اللمس في المرحاض بقطعة قماش منفصلة."
+      },
+      {
+        "id": "guest_bath.5",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Empty the bin and sweep the visible floor.",
+        "ar": "أفرغ السلّة واكنس الجزء الظاهر من الأرض."
+      },
+      {
+        "id": "guest_bath.6",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Clear a dry patch of counter for a guest’s things.",
+        "ar": "أفسح مكاناً جافاً على سطح المغسلة لأغراض الضيف."
+      }
+    ]
+  },
+  {
+    "id": "guest_kitchen",
+    "en": "Guest arrival · Kitchen",
+    "ar": "قبل وصول الضيوف · المطبخ",
+    "icon": "guest",
+    "routine": false,
+    "tasks": [
+      {
+        "id": "guest_kitchen.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Clear one worktop for drinks or snacks.",
+        "ar": "أفرغ جزءاً من سطح العمل للمشروبات أو المقبلات."
+      },
+      {
+        "id": "guest_kitchen.2",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Put used dishes away from the serving area.",
+        "ar": "انقل الأواني المستخدمة بعيداً عن منطقة التقديم."
+      },
+      {
+        "id": "guest_kitchen.3",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Set out clean glasses and a serving tray.",
+        "ar": "ضع أكواباً نظيفة وصينية تقديم."
+      },
+      {
+        "id": "guest_kitchen.4",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Wipe sticky fridge and cupboard handles.",
+        "ar": "امسح مقابض الثلاجة والخزائن اللاصقة."
+      },
+      {
+        "id": "guest_kitchen.5",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Empty a full bin and replace the liner.",
+        "ar": "أفرغ سلّة القمامة إذا امتلأت وبدّل الكيس."
+      },
+      {
+        "id": "guest_kitchen.6",
+        "minutes": 6,
+        "repeatDays": 1,
+        "en": "Sweep under seats where guests will eat.",
+        "ar": "اكنس تحت المقاعد التي سيتناول عندها الضيوف الطعام."
+      }
+    ]
+  },
+  {
+    "id": "move_kitchen",
+    "en": "Move-out · Kitchen",
+    "ar": "إخلاء المسكن · المطبخ",
+    "icon": "move",
+    "routine": false,
+    "tasks": [
+      {
+        "id": "move_kitchen.1",
+        "minutes": 3,
+        "repeatDays": 1,
+        "en": "Photograph any pre-existing damage for your own records.",
+        "ar": "صوّر أي تلف سابق لسجلك الشخصي."
+      },
+      {
+        "id": "move_kitchen.2",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Empty your food from one cupboard zone and remove crumbs.",
+        "ar": "أفرغ أغذيتك من جزء واحد من الخزانة وأزل الفتات."
+      },
+      {
+        "id": "move_kitchen.3",
+        "minutes": 6,
+        "repeatDays": 1,
+        "en": "Wipe cupboard doors and handles with a material-safe product.",
+        "ar": "امسح أبواب الخزائن ومقابضها بمنظّف مناسب للمادة."
+      },
+      {
+        "id": "move_kitchen.4",
+        "minutes": 7,
+        "repeatDays": 1,
+        "en": "Clean the cooled hob following the manufacturer’s instructions.",
+        "ar": "نظّف سطح الموقد بعد أن يبرد باتباع تعليمات الشركة المصنّعة."
+      },
+      {
+        "id": "move_kitchen.5",
+        "minutes": 8,
+        "repeatDays": 1,
+        "en": "Empty one refrigerator shelf and clean spills.",
+        "ar": "أفرغ رفاً واحداً من الثلاجة وامسح الانسكابات."
+      },
+      {
+        "id": "move_kitchen.6",
+        "minutes": 9,
+        "repeatDays": 1,
+        "en": "Wipe visible grease on the backsplash and around the worktop.",
+        "ar": "امسح الدهون الظاهرة عن الجدار الخلفي وحول سطح العمل."
+      },
+      {
+        "id": "move_kitchen.7",
+        "minutes": 6,
+        "repeatDays": 1,
+        "en": "Sweep the open floor and clean any sticky patches.",
+        "ar": "اكنس المساحة المكشوفة ونظّف البقع اللاصقة."
+      }
+    ]
+  },
+  {
+    "id": "move_bath",
+    "en": "Move-out · Bathroom",
+    "ar": "إخلاء المسكن · الحمّام",
+    "icon": "move",
+    "routine": false,
+    "tasks": [
+      {
+        "id": "move_bath.1",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Remove personal toiletries from one cupboard or shelf.",
+        "ar": "أخرج مستلزماتك الشخصية من خزانة أو رف واحد."
+      },
+      {
+        "id": "move_bath.2",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Wipe the medicine shelf and the mirror edges.",
+        "ar": "امسح رف المستلزمات وحواف المرآة."
+      },
+      {
+        "id": "move_bath.3",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Clear the sink and wipe the rim, tap and handles.",
+        "ar": "أفرغ المغسلة وامسح حافتها والصنبور والمقابض."
+      },
+      {
+        "id": "move_bath.4",
+        "minutes": 6,
+        "repeatDays": 1,
+        "en": "Clean the toilet with a dedicated cloth and label-safe product.",
+        "ar": "نظّف المرحاض بقطعة قماش مخصصة ومنتج حسب تعليماته."
+      },
+      {
+        "id": "move_bath.5",
+        "minutes": 7,
+        "repeatDays": 1,
+        "en": "Wipe shower marks with one surface-safe product, then rinse.",
+        "ar": "امسح آثار الدش بمنتج واحد مناسب للسطح ثم اشطف."
+      },
+      {
+        "id": "move_bath.6",
+        "minutes": 7,
+        "repeatDays": 1,
+        "en": "Sweep loose hair and damp-clean the reachable floor.",
+        "ar": "اجمع الشعر بالمكنسة وامسح الأرض التي تصل إليها."
+      },
+      {
+        "id": "move_bath.7",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Take your towels and empty the bin.",
+        "ar": "خذ مناشفك وأفرغ سلّة القمامة."
+      }
+    ]
+  },
+  {
+    "id": "move_rooms",
+    "en": "Move-out · Empty rooms",
+    "ar": "إخلاء المسكن · الغرف الفارغة",
+    "icon": "move",
+    "routine": false,
+    "tasks": [
+      {
+        "id": "move_rooms.1",
+        "minutes": 4,
+        "repeatDays": 1,
+        "en": "Look through one closet for anything left behind.",
+        "ar": "تفقد خزانة واحدة بحثاً عن أغراض منسية."
+      },
+      {
+        "id": "move_rooms.2",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Dust reachable shelves and windowsills.",
+        "ar": "أزل الغبار عن الرفوف وحواف النوافذ التي تصل إليها."
+      },
+      {
+        "id": "move_rooms.3",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Wipe door handles and switch plates without wetting switches.",
+        "ar": "امسح مقابض الأبواب وأطر مفاتيح الإضاءة من دون تبليل المفاتيح."
+      },
+      {
+        "id": "move_rooms.4",
+        "minutes": 6,
+        "repeatDays": 1,
+        "en": "Sweep corners and reachable skirting boards.",
+        "ar": "اكنس الزوايا وحواف الجدران السفلية التي تصل إليها."
+      },
+      {
+        "id": "move_rooms.5",
+        "minutes": 7,
+        "repeatDays": 1,
+        "en": "Vacuum the main floor after boxes are out.",
+        "ar": "اكنس المساحة الرئيسية بعد إخراج الصناديق."
+      },
+      {
+        "id": "move_rooms.6",
+        "minutes": 6,
+        "repeatDays": 1,
+        "en": "Check behind the open door and under built-in shelving.",
+        "ar": "تفقد خلف الباب المفتوح وتحت الرفوف الثابتة."
+      },
+      {
+        "id": "move_rooms.7",
+        "minutes": 5,
+        "repeatDays": 1,
+        "en": "Take your final condition photos and compare with the written checklist.",
+        "ar": "التقط صور الحالة النهائية وقارنها بقائمة التسليم المكتوبة."
+      }
+    ]
+  }
+]
