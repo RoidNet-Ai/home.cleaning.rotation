@@ -71,18 +71,9 @@
   "caughtUp": "You’re caught up",
   "caughtUpBody": "Nothing else is due in your rooms today. Come back when you have time again.",
   "focusQuestion": "What are you cleaning for?",
-  "proTitle": "Explore Pro",
-  "proUnavailable": "Purchases aren’t available yet. You can keep using the free features.",
+  "proTitle": "Explore the full version",
   "continueFree": "Continue for free",
-  "proLoading": "Checking availability…",
   "proError": "Could not open the store. You can keep using the app.",
   "proBilling": "Renews every year until cancelled through your store account.",
-  "proBuy": "Continue with {price}",
-  "@proBuy": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  }
+  "proBuy": "Continue to purchase"
 }

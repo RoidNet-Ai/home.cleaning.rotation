@@ -52,63 +52,53 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  testWidgets('English 10 minute routine persists what was checked and rotates', (
-    t,
-  ) async {
-    await t.view.resetAndSetSize();
-    t.binding.platformDispatcher.localeTestValue = const Locale('en');
-    addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
-    final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
-    final prefs = SharedPreferencesAsync();
-    await t.pumpWidget(
-      ProviderScope(
-        overrides: [
-          catalogProvider.overrideWith((ref) async => rooms),
-          prefsProvider.overrideWithValue(prefs),
-        ],
-        child: const CleaningApp(),
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(find.text('How much time do you have?'), findsOneWidget);
-    expect(find.text('Explore Pro'), findsNothing);
-    await t.tap(find.text('10 min'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Routine rotation'));
-    await t.pumpAndSettle();
-    expect(find.text('Kitchen'), findsOneWidget);
-    final first = find.byType(CheckboxListTile).first;
-    await t.tap(first);
-    await t.pumpAndSettle();
-    expect(find.text('1 of 3 checked'), findsOneWidget);
-    await t.tap(find.text('Finish for today'));
-    await t.pumpAndSettle();
-    expect(find.text('Done for today'), findsOneWidget);
-    await t.tap(find.text('Explore Pro'));
-    await t.pumpAndSettle();
-    expect(
-      find.text(
-        'Purchases aren’t available yet. You can keep using the free features.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Continue for free'), findsOneWidget);
-    expect(find.textContaining('Continue with'), findsNothing);
-    await t.tap(find.text('Continue for free'));
-    await t.pumpAndSettle();
-    expect(find.text('Done for today'), findsOneWidget);
-
-    var read = await prefs.getString(RotationStore.storageKey);
-    expect(RotationData.decode(read).last.keys, ['kitchen.1']);
-    await t.tap(find.text('Back to start'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('10 min'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Routine rotation'));
-    await t.pumpAndSettle();
-    expect(find.text('Bathroom'), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
+  testWidgets(
+    'English 10 minute routine persists what was checked and rotates',
+    (t) async {
+      await t.view.resetAndSetSize();
+      t.binding.platformDispatcher.localeTestValue = const Locale('en');
+      addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
+      final rooms = readRooms(
+        File('assets/checklists.json').readAsStringSync(),
+      );
+      final prefs = SharedPreferencesAsync();
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            catalogProvider.overrideWith((ref) async => rooms),
+            prefsProvider.overrideWithValue(prefs),
+          ],
+          child: const CleaningApp(),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('How much time do you have?'), findsOneWidget);
+      expect(find.text('Explore the full version'), findsNothing);
+      await t.tap(find.text('10 min'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Routine rotation'));
+      await t.pumpAndSettle();
+      expect(find.text('Kitchen'), findsOneWidget);
+      final first = find.byType(CheckboxListTile).first;
+      await t.tap(first);
+      await t.pumpAndSettle();
+      expect(find.text('1 of 3 checked'), findsOneWidget);
+      await t.tap(find.text('Finish for today'));
+      await t.pumpAndSettle();
+      expect(find.text('Done for today'), findsOneWidget);
+      expect(find.text('Explore the full version'), findsNothing);
+      var read = await prefs.getString(RotationStore.storageKey);
+      expect(RotationData.decode(read).last.keys, ['kitchen.1']);
+      await t.tap(find.text('Back to start'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('10 min'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Routine rotation'));
+      await t.pumpAndSettle();
+      expect(find.text('Bathroom'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'Arabic compact screens and pack navigation; capture actual frames',

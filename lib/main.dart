@@ -25,7 +25,7 @@ class _AppState extends ConsumerState<CleaningApp> {
           minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
         ),
       ),
-      GoRoute(path: '/pro', builder: (_, _) => const ProPage()),
+
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/privacy',
