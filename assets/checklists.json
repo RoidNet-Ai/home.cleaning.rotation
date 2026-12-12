@@ -61,6 +61,41 @@
         "repeatDays": 30,
         "en": "Wipe one shelf in a food cupboard and group opened packs.",
         "ar": "امسح رفاً واحداً من خزانة الطعام واجمع العبوات المفتوحة معاً."
+      },
+      {
+        "id": "kitchen.9",
+        "minutes": 6,
+        "repeatDays": 3,
+        "en": "Wipe the outside of the bin and the floor immediately around it.",
+        "ar": "امسح السطح الخارجي لحاوية النفايات والأرض المحيطة بها."
+      },
+      {
+        "id": "kitchen.10",
+        "minutes": 6,
+        "repeatDays": 7,
+        "en": "Wipe the microwave interior after it has cooled.",
+        "ar": "امسح الجزء الداخلي من الميكروويف بعد أن يبرد."
+      },
+      {
+        "id": "kitchen.11",
+        "minutes": 5,
+        "repeatDays": 10,
+        "en": "Clean crumbs around the toaster after unplugging it and letting it cool.",
+        "ar": "أزل الفتات حول المحمّصة بعد فصلها عن الكهرباء وتركها تبرد."
+      },
+      {
+        "id": "kitchen.12",
+        "minutes": 8,
+        "repeatDays": 14,
+        "en": "Wipe the handles of small appliances with a cloth suited to each surface.",
+        "ar": "امسح مقابض الأجهزة الصغيرة بقطعة قماش مناسبة لكل سطح."
+      },
+      {
+        "id": "kitchen.13",
+        "minutes": 9,
+        "repeatDays": 28,
+        "en": "Sort lids and containers on one shelf and wipe underneath.",
+        "ar": "رتّب الأغطية والعلب على رف واحد وامسح أسفلها."
       }
     ]
   },
@@ -126,6 +161,20 @@
         "repeatDays": 28,
         "en": "Dust the reachable top of the door frame and vent cover.",
         "ar": "أزل الغبار عن أعلى إطار الباب وغطاء التهوية إن كانا في متناولك."
+      },
+      {
+        "id": "bath.9",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Rinse the soap dish and dry it before replacing the soap.",
+        "ar": "اشطف صحن الصابون وجفّفه قبل إعادة الصابون إليه."
+      },
+      {
+        "id": "bath.10",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Wash the bath mat according to its care label.",
+        "ar": "اغسل بساط الحمّام وفق تعليمات العناية."
       }
     ]
   },
@@ -191,6 +240,27 @@
         "repeatDays": 28,
         "en": "Dust one shelf and the space behind its objects.",
         "ar": "أزل الغبار عن رفّ واحد وخلف الأغراض الموجودة عليه."
+      },
+      {
+        "id": "living.9",
+        "minutes": 6,
+        "repeatDays": 10,
+        "en": "Wipe the armrests using the care instructions for the upholstery.",
+        "ar": "امسح مساند الذراعين وفق تعليمات العناية بالقماش."
+      },
+      {
+        "id": "living.10",
+        "minutes": 5,
+        "repeatDays": 12,
+        "en": "Dust the base of the floor lamp and the area around it.",
+        "ar": "أزل الغبار عن قاعدة المصباح الأرضي وما حولها."
+      },
+      {
+        "id": "living.11",
+        "minutes": 7,
+        "repeatDays": 14,
+        "en": "Wipe the lower window frame without leaning out.",
+        "ar": "امسح الجزء السفلي من إطار النافذة من دون الانحناء إلى الخارج."
       }
     ]
   },
@@ -256,6 +326,34 @@
         "repeatDays": 28,
         "en": "Vacuum the reachable area under the bed without moving heavy furniture.",
         "ar": "اكنس الجزء الذي تصل إليه تحت السرير من دون تحريك أثاث ثقيل."
+      },
+      {
+        "id": "bedroom.9",
+        "minutes": 5,
+        "repeatDays": 10,
+        "en": "Dust the reachable headboard and bed frame.",
+        "ar": "أزل الغبار عن لوح رأس السرير والإطار في الأجزاء التي تصل إليها."
+      },
+      {
+        "id": "bedroom.10",
+        "minutes": 6,
+        "repeatDays": 14,
+        "en": "Vacuum the exposed portion of the closet floor.",
+        "ar": "اكنس الجزء المكشوف من أرضية خزانة الملابس."
+      },
+      {
+        "id": "bedroom.11",
+        "minutes": 6,
+        "repeatDays": 18,
+        "en": "Dust the top of the bedside lamps while they are switched off.",
+        "ar": "أزل الغبار عن مصابيح السرير وهي مطفأة."
+      },
+      {
+        "id": "bedroom.12",
+        "minutes": 7,
+        "repeatDays": 21,
+        "en": "Wipe the inside ledge of the window and its handle.",
+        "ar": "امسح الحافة الداخلية للنافذة ومقبضها."
       }
     ]
   },
@@ -321,6 +419,13 @@
         "repeatDays": 30,
         "en": "Clean crumbs from a serving tray shelf and restack.",
         "ar": "نظّف رف صواني التقديم من الفتات ثم رتّب الصواني."
+      },
+      {
+        "id": "dining.9",
+        "minutes": 5,
+        "repeatDays": 5,
+        "en": "Wipe the serving tray used most often and leave it dry.",
+        "ar": "امسح صينية التقديم الأكثر استعمالاً واتركها تجف."
       }
     ]
   },
@@ -386,6 +491,13 @@
         "repeatDays": 30,
         "en": "Sort seasonal shoes and make space for the pairs used this week.",
         "ar": "رتّب الأحذية الموسمية وأفسح مكاناً للأحذية المستخدمة هذا الأسبوع."
+      },
+      {
+        "id": "entry.9",
+        "minutes": 4,
+        "repeatDays": 21,
+        "en": "Wipe the inside of the door and the frame around the lock.",
+        "ar": "امسح الجزء الداخلي من الباب وإطار القفل."
       }
     ]
   },
@@ -451,6 +563,13 @@
         "repeatDays": 30,
         "en": "Dust a reachable shelf and sort spare laundry supplies.",
         "ar": "أزل الغبار عن رف في المتناول ورتّب مستلزمات الغسيل الإضافية."
+      },
+      {
+        "id": "laundry.9",
+        "minutes": 6,
+        "repeatDays": 21,
+        "en": "Wipe the outside of the detergent bottles before putting them back.",
+        "ar": "امسح السطح الخارجي لعبوات المنظف قبل إعادتها."
       }
     ]
   },
@@ -516,6 +635,27 @@
         "repeatDays": 30,
         "en": "Dust the top of a low bookshelf and straighten one shelf.",
         "ar": "أزل الغبار عن أعلى مكتبة منخفضة ورتّب رفاً واحداً."
+      },
+      {
+        "id": "office.9",
+        "minutes": 5,
+        "repeatDays": 7,
+        "en": "Wipe the desk where the arms rest and clear loose paper.",
+        "ar": "امسح المكتب عند موضع الذراعين وأزل الأوراق المتناثرة."
+      },
+      {
+        "id": "office.10",
+        "minutes": 6,
+        "repeatDays": 14,
+        "en": "Dust the top of the monitor and the cable tray behind the desk.",
+        "ar": "أزل الغبار عن أعلى الشاشة ورف الكابلات خلف المكتب."
+      },
+      {
+        "id": "office.11",
+        "minutes": 4,
+        "repeatDays": 10,
+        "en": "Empty the desk bin and wipe the rim.",
+        "ar": "أفرغ سلة المكتب وامسح حافتها."
       }
     ]
   },
@@ -581,6 +721,20 @@
         "repeatDays": 30,
         "en": "Group the toys that get used together and clear one empty shelf.",
         "ar": "اجمع الألعاب التي تُستخدم معاً وأفرغ رفاً واحداً."
+      },
+      {
+        "id": "kids.9",
+        "minutes": 5,
+        "repeatDays": 5,
+        "en": "Wipe pencil marks from the washable chair or table edge.",
+        "ar": "امسح آثار الأقلام عن حواف الكرسي أو الطاولة القابلة للمسح."
+      },
+      {
+        "id": "kids.10",
+        "minutes": 6,
+        "repeatDays": 10,
+        "en": "Dust the top of a low storage unit where toys are displayed.",
+        "ar": "أزل الغبار عن السطح العلوي لوحدة التخزين المنخفضة التي توضع عليها الألعاب."
       }
     ]
   },
@@ -646,6 +800,13 @@
         "repeatDays": 28,
         "en": "Sort one outdoor storage crate without lifting heavy items.",
         "ar": "رتّب صندوق تخزين خارجي واحداً دون رفع أغراض ثقيلة."
+      },
+      {
+        "id": "balcony.9",
+        "minutes": 6,
+        "repeatDays": 21,
+        "en": "Sweep the drain channel clear of leaves without lifting the grate.",
+        "ar": "اكنس قناة التصريف من الأوراق من دون رفع الغطاء."
       }
     ]
   },

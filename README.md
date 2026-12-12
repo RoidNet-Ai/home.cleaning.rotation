@@ -2,7 +2,7 @@
 
 A local-only RoidNet Flutter app for Android and iOS (`com.roidnet.home.cleaning.rotation`). Choose 10, 20, or 40 minutes and get the next due tasks in one room. Check what you finished; those items move out of the current rotation until due again. Unchecked items remain due. Switch off the rooms you do not have.
 
-The bilingual catalogue has 119 original tasks: 80 in ten household rooms or zones, plus 39 in six guest-arrival or move-out checklists. Checklist progress is separate from the routine. Estimates are planning guides; follow product labels and the lease or landlord's written move-out instructions. App data is local. No sign-in, tracking, ads, or Firebase.
+The bilingual catalogue has 142 original tasks: 103 across ten household rooms or zones, plus 39 in six guest-arrival or move-out checklists. Room sizes differ (6 to 13 tasks), so the home list shows each room's own backlog, and the chosen time cap selects as many of that room's due tasks as fit. Checklist progress is separate from the routine. Estimates are planning guides; follow product labels and the lease or landlord's written move-out instructions. App data is local. No sign-in, tracking, ads, or Firebase.
 
 ## Verify
 

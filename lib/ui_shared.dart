@@ -49,8 +49,8 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
         seedColor: AppConfig.seed,
         brightness: brightness,
       ).copyWith(
-        primary: dark ? const Color(0xFFF3B39B) : const Color(0xFF8C412C),
-        onPrimary: dark ? const Color(0xFF3D180C) : Colors.white,
+        primary: dark ? const Color(0xFFC1D0E6) : const Color(0xFF233751),
+        onPrimary: dark ? const Color(0xFF172943) : Colors.white,
         surface: dark ? const Color(0xFF241C18) : const Color(0xFFFFFAF1),
         onSurface: dark ? const Color(0xFFF2E2D6) : const Color(0xFF362D23),
         surfaceContainerHigh: dark

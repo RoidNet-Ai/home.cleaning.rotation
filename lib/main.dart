@@ -145,22 +145,19 @@ class Home extends ConsumerWidget {
     final rotation = rooms == null || data == null
         ? const <Plan>[]
         : recommend(rooms: rooms, data: data, now: today, budget: 40);
-    final current = rotation.firstOrNull?.room;
-    final next = rotation.skip(1).firstOrNull?.room;
-    final eligible = current?.tasks ?? const <Chore>[];
     final day = dayNumber(today);
-    final due = current == null
-        ? 0
-        : eligible
-              .where(
-                (t) =>
-                    data!.last[t.id] == null ||
-                    day - data.last[t.id]! >= t.repeatDays,
-              )
-              .length;
-    final finished = current == null
-        ? 0
-        : eligible.where((t) => data!.last[t.id] == day).length;
+    final rotationOrder = rotation.map((plan) => plan.room).toList();
+    final visibleRooms = data == null
+        ? const <Room>[]
+        : [
+            ...rotationOrder,
+            ...?rooms?.where(
+              (room) =>
+                  room.routine &&
+                  !data.disabled.contains(room.id) &&
+                  !rotationOrder.contains(room),
+            ),
+          ];
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
@@ -195,18 +192,25 @@ class Home extends ConsumerWidget {
                 const SizedBox(height: 16),
                 const BudgetButtons(),
                 const SizedBox(height: 30),
-                if (current != null)
-                  _RoomPeek(
-                    room: current,
-                    next: next,
-                    finished: finished,
-                    due: due,
-                  )
-                else if (rooms != null && data != null)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(l.caughtUp, style: theme.textTheme.titleMedium),
-                  ),
+                if (visibleRooms.isNotEmpty) ...[
+                  Text(l.rotationPreview, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 10),
+                  for (final room in visibleRooms)
+                    _RoomProgressRow(
+                      room: room,
+                      due: room.tasks
+                          .where(
+                            (task) =>
+                                data!.last[task.id] == null ||
+                                day - data.last[task.id]! >= task.repeatDays,
+                          )
+                          .length,
+                      finished: room.tasks
+                          .where((task) => data!.last[task.id] == day)
+                          .length,
+                    ),
+                ] else if (rooms != null && data != null)
+                  Text(l.caughtUp, style: theme.textTheme.titleMedium),
               ],
             ),
           ),
@@ -216,191 +220,83 @@ class Home extends ConsumerWidget {
   }
 }
 
-class _RoomPeek extends StatelessWidget {
-  const _RoomPeek({
+class _RoomProgressRow extends StatelessWidget {
+  const _RoomProgressRow({
     required this.room,
-    required this.next,
     required this.finished,
     required this.due,
   });
   final Room room;
-  final Room? next;
   final int finished, due;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l.rotationPreview,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                padding: const EdgeInsets.all(17),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Stack(
-                      alignment: AlignmentDirectional.topEnd,
-                      children: [
-                        SizedBox(
-                          height: 100,
-                          width: double.infinity,
-                          child: CustomPaint(
-                            painter: _RoomIllustration(
-                              colors,
-                              roomIcon(room.icon),
-                              Directionality.of(context),
-                            ),
-                          ),
-                        ),
-                        Semantics(
-                          label: l.progress(finished, finished + due),
-                          child: ExcludeSemantics(
-                            child: SizedBox.square(
-                              dimension: 69,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  SizedBox.expand(
-                                    child: CircularProgressIndicator(
-                                      value: finished / (finished + due),
-                                      strokeWidth: 5,
-                                      backgroundColor: colors.outlineVariant,
-                                      color: colors.primary,
-                                    ),
-                                  ),
-                                  Text(
-                                    l.ringProgress(due),
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      room.label(arabic(context)),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 5),
-                    Text(l.dueTasks(due), style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-              ),
+    final count = finished + due;
+    return Container(
+      key: ValueKey('home-room-${room.id}'),
+      constraints: const BoxConstraints(minHeight: 80),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: colors.tertiaryContainer,
+              borderRadius: BorderRadius.circular(11),
             ),
-            if (next != null) ...[
-              const SizedBox(width: 11),
-              SizedBox(
-                width: 92,
-                height: 165,
-                child: Tooltip(
-                  message: next!.label(arabic(context)),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          roomIcon(next!.icon),
-                          color: colors.onSecondaryContainer,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l.nextRoom,
-                          style: theme.textTheme.labelSmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: Text(
-                            next!.label(arabic(context)),
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: colors.onSecondaryContainer,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
+            child: Icon(
+              roomIcon(room.icon),
+              size: 23,
+              color: colors.onTertiaryContainer,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  room.label(arabic(context)),
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 3),
+                Text(l.dueTasks(due), style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: 11),
+          Semantics(
+            label: l.progress(finished, count),
+            child: ExcludeSemantics(
+              child: SizedBox.square(
+                dimension: 47,
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: 34,
+                    child: CircularProgressIndicator(
+                      value: count == 0 ? 1 : finished / count,
+                      strokeWidth: 4,
+                      backgroundColor: colors.outlineVariant,
+                      color: colors.primary,
                     ),
                   ),
                 ),
               ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _RoomIllustration extends CustomPainter {
-  const _RoomIllustration(this.colors, this.icon, this.direction);
-  final ColorScheme colors;
-  final IconData icon;
-  final TextDirection direction;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final x = direction == TextDirection.rtl ? size.width - 56 : 56.0;
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(x, 51), width: 104, height: 85),
-      Paint()..color = colors.tertiaryContainer,
-    );
-    canvas.drawCircle(
-      Offset(x - 40, 17),
-      5,
-      Paint()..color = colors.primary.withValues(alpha: .65),
-    );
-    canvas.drawCircle(
-      Offset(x + 37, 83),
-      4,
-      Paint()..color = colors.primary.withValues(alpha: .60),
-    );
-    final tp = TextPainter(
-      text: TextSpan(
-        text: String.fromCharCode(icon.codePoint),
-        style: TextStyle(
-          fontSize: 48,
-          fontFamily: icon.fontFamily,
-          package: icon.fontPackage,
-          color: colors.onTertiaryContainer,
-        ),
+            ),
+          ),
+        ],
       ),
-      textDirection: direction,
-    )..layout();
-    tp.paint(canvas, Offset(x - tp.width / 2, 51 - tp.height / 2));
-    tp.dispose();
+    );
   }
-
-  @override
-  bool shouldRepaint(_RoomIllustration oldDelegate) =>
-      oldDelegate.colors != colors ||
-      oldDelegate.icon != icon ||
-      oldDelegate.direction != direction;
 }
 
 class CleaningChoice extends StatelessWidget {
@@ -675,6 +571,17 @@ class _PlanState extends ConsumerState<PlanPage> {
           );
         }
         final plan = plans[index];
+        final today = dayNumber(ref.read(clockProvider)());
+        final backlog = plan.room.routine
+            ? plan.room.tasks
+                  .where(
+                    (t) =>
+                        data.last[t.id] == null ||
+                        today - data.last[t.id]! >= t.repeatDays,
+                  )
+                  .length
+            : plan.room.tasks.length -
+                  (data.packs[plan.room.id]?.length ?? 0);
         return FocusPage(
           title: plan.room.label(arabic(context)),
           icon: roomIcon(plan.room.icon),
@@ -718,11 +625,20 @@ class _PlanState extends ConsumerState<PlanPage> {
           ],
           children: [
             Text(
-              l.progress(checked.length, plan.tasks.length),
+              l.sessionProgress(checked.length, plan.tasks.length),
               style: Theme.of(context).textTheme.labelLarge,
             ),
             const SizedBox(height: 8),
-            LinearProgressIndicator(value: checked.length / plan.tasks.length),
+            LinearProgressIndicator(
+              value: plan.tasks.isEmpty
+                  ? 0
+                  : checked.length / plan.tasks.length,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              l.dueTasks(backlog),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             for (final t in plan.tasks)
               CheckboxListTile(

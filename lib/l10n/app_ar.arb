@@ -76,9 +76,9 @@
   "proError": "تعذّر فتح المتجر. يمكنك متابعة استخدام التطبيق.",
   "proBilling": "يتجدّد سنوياً حتى تلغيه من حسابك في المتجر.",
   "proBuy": "متابعة الشراء",
-  "rotationPreview": "لمحة عن جدولك",
+  "rotationPreview": "الغرف",
   "nextRoom": "التالية",
-  "dueTasks": "المهام المستحقة: ⁦{n}⁩",
+  "dueTasks": "إجمالي مهام الغرفة المستحقة: ⁦{n}⁩",
   "@dueTasks": {
     "placeholders": {
       "n": {
@@ -90,6 +90,17 @@
   "@ringProgress": {
     "placeholders": {
       "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionProgress": "مهام هذه الجلسة: المنجزة ⁦{doneCount}⁩ من أصل ⁦{total}⁩",
+  "@sessionProgress": {
+    "placeholders": {
+      "doneCount": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }

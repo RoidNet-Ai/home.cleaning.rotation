@@ -76,9 +76,9 @@
   "proError": "Could not open the store. You can keep using the app.",
   "proBilling": "Renews every year until cancelled through your store account.",
   "proBuy": "Continue to purchase",
-  "rotationPreview": "A look at your rotation",
+  "rotationPreview": "Rooms",
   "nextRoom": "Next",
-  "dueTasks": "Tasks due: {n}",
+  "dueTasks": "Total room backlog: {n}",
   "@dueTasks": {
     "placeholders": {
       "n": {
@@ -90,6 +90,17 @@
   "@ringProgress": {
     "placeholders": {
       "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionProgress": "This session: {doneCount} of {total} done",
+  "@sessionProgress": {
+    "placeholders": {
+      "doneCount": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }

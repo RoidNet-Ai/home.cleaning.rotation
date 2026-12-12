@@ -79,10 +79,12 @@ void main() {
       await t.tap(find.text('Routine rotation'));
       await t.pumpAndSettle();
       expect(find.text('Kitchen'), findsOneWidget);
+      expect(find.text('Total room backlog: 13'), findsOneWidget);
       final first = find.byType(CheckboxListTile).first;
+      expect(find.byType(CheckboxListTile), findsNWidgets(3));
       await t.tap(first);
       await t.pumpAndSettle();
-      expect(find.text('1 of 3 checked'), findsOneWidget);
+      expect(find.text('This session: 1 of 3 done'), findsOneWidget);
       await t.tap(find.text('Finish for today'));
       await t.pumpAndSettle();
       expect(find.text('Done for today'), findsOneWidget);
@@ -96,6 +98,11 @@ void main() {
       await t.tap(find.text('Routine rotation'));
       await t.pumpAndSettle();
       expect(find.text('Bathroom'), findsOneWidget);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(find.text('Total room backlog: 12'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
@@ -130,7 +137,15 @@ void main() {
       expect(find.text('غرف بيتك'), findsNothing);
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.byType(OutlinedButton), findsNWidgets(2));
-      expect(find.text('\u20668\u2069\nمتبقية'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-room-kitchen')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-room-bath')), findsOneWidget);
+      final kitchen = t.getRect(
+        find.byKey(const ValueKey('home-room-kitchen')),
+      );
+      final bath = t.getRect(find.byKey(const ValueKey('home-room-bath')));
+      expect(kitchen.width, bath.width);
+      expect(kitchen.height, bath.height);
+      expect(kitchen.bottom, lessThanOrEqualTo(bath.top));
       expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
       await t.tap(find.text('10 دقيقة'));
@@ -138,6 +153,11 @@ void main() {
       await t.tap(find.text('التنظيف الدوري'));
       await t.pumpAndSettle();
       expect(find.text('المطبخ'), findsOneWidget);
+      expect(
+        find.textContaining('إجمالي مهام الغرفة المستحقة'),
+        findsOneWidget,
+      );
+      expect(find.byType(CheckboxListTile), findsNWidgets(3));
       await t.runAsync(() => shot(t, 'cleaning-plan-ar.png'));
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();

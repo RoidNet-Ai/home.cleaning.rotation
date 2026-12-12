@@ -10,15 +10,15 @@ void main() {
   const empty = RotationData();
 
   test(
-    'catalog has 119 paired, nonempty originals in 10 rooms and six packs',
+    'catalog has 142 paired, nonempty originals in 10 rooms and six packs',
     () {
       expect(rooms.where((r) => r.routine), hasLength(10));
       expect(rooms.where((r) => !r.routine), hasLength(6));
       final tasks = rooms.expand((r) => r.tasks).toList();
-      expect(tasks, hasLength(119));
-      expect(tasks.map((t) => t.id).toSet(), hasLength(119));
-      expect(tasks.map((t) => t.en).toSet(), hasLength(119));
-      expect(tasks.map((t) => t.ar).toSet(), hasLength(119));
+      expect(tasks, hasLength(142));
+      expect(tasks.map((t) => t.id).toSet(), hasLength(142));
+      expect(tasks.map((t) => t.en).toSet(), hasLength(142));
+      expect(tasks.map((t) => t.ar).toSet(), hasLength(142));
       expect(
         tasks.every(
           (t) =>
@@ -31,6 +31,31 @@ void main() {
       );
     },
   );
+
+  test('every room has its own task count, not one repeated number', () {
+    final routine = rooms.where((r) => r.routine).toList();
+    final lengths = routine.map((r) => r.tasks.length).toList();
+    expect(lengths.toSet().length, greaterThan(3));
+    expect(lengths.every((n) => n >= 6), isTrue);
+    expect(
+      routine.firstWhere((r) => r.id == 'kitchen').tasks.length,
+      lengths.reduce((a, b) => a > b ? a : b),
+    );
+  });
+
+  test('a longer time cap selects more of the same room, never the backlog', () {
+    final kitchen = rooms.firstWhere((r) => r.id == 'kitchen');
+    int count(int budget) => recommend(
+      rooms: rooms,
+      data: empty,
+      now: now,
+      budget: budget,
+    ).singleWhere((p) => p.room.id == 'kitchen').tasks.length;
+    final ten = count(10), twenty = count(20), forty = count(40);
+    expect(ten, lessThan(twenty));
+    expect(twenty, lessThan(forty));
+    expect(forty, lessThan(kitchen.tasks.length));
+  });
 
   test('recommendations fit each time cap and never span multiple rooms', () {
     for (final budget in [10, 20, 40]) {
