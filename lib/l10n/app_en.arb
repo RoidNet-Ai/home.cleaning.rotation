@@ -104,5 +104,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "appearance": "Appearance",
+  "appearanceSystem": "System",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark"
 }

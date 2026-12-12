@@ -65,6 +65,7 @@ class _AppState extends ConsumerState<CleaningApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(languageProvider.notifier).restore();
+      if (mounted) ref.read(appearanceProvider.notifier).restore();
     });
   }
 
@@ -88,6 +89,11 @@ class _AppState extends ConsumerState<CleaningApp> {
       Brightness.dark,
       arabic: ref.watch(languageProvider) == 'ar',
     ),
+    themeMode: switch (ref.watch(appearanceProvider)) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    },
     routerConfig: router,
   );
 }

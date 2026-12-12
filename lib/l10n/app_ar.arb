@@ -104,5 +104,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "appearance": "المظهر",
+  "appearanceSystem": "تلقائي",
+  "appearanceLight": "فاتح",
+  "appearanceDark": "غامق"
 }

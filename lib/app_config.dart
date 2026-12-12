@@ -9,6 +9,7 @@ abstract final class AppConfig {
   static const pageWidth = 590.0;
   static const pagePadding = 22.0;
   static const localeKey = 'app.locale';
+  static const appearanceKey = 'app.appearance';
   static final terms = Uri.https('roidnet.com', '/links/app-terms.html', {
     'utm_source': packageSuffix,
   });

@@ -38,6 +38,36 @@ class AppLanguage extends Notifier<String> {
   }
 }
 
+final appearanceProvider = NotifierProvider<AppAppearance, String>(
+  AppAppearance.new,
+);
+
+/// System, light or dark. Free for everyone, and remembered between launches.
+class AppAppearance extends Notifier<String> {
+  @override
+  String build() => 'system';
+
+  Future<void> restore() async {
+    try {
+      final saved = await ref
+          .read(prefsProvider)
+          .getString(AppConfig.appearanceKey);
+      if (ref.mounted && (saved == 'light' || saved == 'dark')) state = saved!;
+    } catch (_) {
+      // The current session remains usable without persistent settings.
+    }
+  }
+
+  Future<void> select(String mode) async {
+    state = mode;
+    try {
+      await ref.read(prefsProvider).setString(AppConfig.appearanceKey, mode);
+    } catch (_) {
+      // Keep the choice for this session.
+    }
+  }
+}
+
 const _arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
 extension Digits on BuildContext {
@@ -275,6 +305,26 @@ class SettingsPage extends ConsumerWidget {
                 selected: ref.watch(languageProvider) == item.$1,
                 onSelected: (_) =>
                     ref.read(languageProvider.notifier).select(item.$1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Text(l.appearance, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in [
+              ('system', l.appearanceSystem),
+              ('light', l.appearanceLight),
+              ('dark', l.appearanceDark),
+            ])
+              ChoiceChip(
+                label: Text(item.$2),
+                selected: ref.watch(appearanceProvider) == item.$1,
+                onSelected: (_) =>
+                    ref.read(appearanceProvider.notifier).select(item.$1),
               ),
           ],
         ),
