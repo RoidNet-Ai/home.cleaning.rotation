@@ -90,5 +90,23 @@ void main() {
     );
     await t.pumpAndSettle();
     await capture(t, 'cleaning-home-week-ar');
+
+    // Put the first room off and photograph the row saying so: the deferral is
+    // a state a person has to be able to see, not only one the store records.
+    await t.dragUntilVisible(
+      find.widgetWithText(TextButton, 'ليس اليوم'),
+      find.byType(Scrollable).first,
+      const Offset(0, 200),
+    );
+    await t.tap(find.widgetWithText(TextButton, 'ليس اليوم').first);
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    await t.dragUntilVisible(
+      find.text('مؤجّلة إلى الغد'),
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('مؤجّلة إلى الغد'), findsWidgets);
+    await capture(t, 'cleaning-home-deferred-ar');
   });
 }

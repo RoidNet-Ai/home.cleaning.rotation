@@ -177,5 +177,9 @@
   "allDue": "كل الغرف المستحقة",
   "startNow": "ابدأ",
   "nothingDue": "لا شيء مستحق اليوم",
-  "nothingDueBody": "كل غرفة أُنجزت داخل مدتها. حصيلة الأسبوع تحت."
+  "nothingDueBody": "كل غرفة أُنجزت داخل مدتها. حصيلة الأسبوع تحت.",
+  "deferRoom": "ليس اليوم",
+  "deferredToday": "مؤجّلة إلى الغد",
+  "deferredNotice": "أُجّلت. تعود غدًا.",
+  "restoreRoom": "إرجاع"
 }

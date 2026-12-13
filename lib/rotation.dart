@@ -51,10 +51,16 @@ class RotationData {
     this.last = const {},
     this.disabled = const {},
     this.packs = const {},
+    this.deferred = const {},
   });
   final Map<String, int> last;
   final Set<String> disabled;
   final Map<String, Set<String>> packs;
+
+  /// Rooms the user put off for a day, keyed to the day they put them off on.
+  /// A deferral is not a completion: the room comes back tomorrow with its due
+  /// tasks untouched, and nothing in the history pretends otherwise.
+  final Map<String, int> deferred;
 
   factory RotationData.decode(String? source) {
     if (source == null) return const RotationData();
@@ -65,6 +71,7 @@ class RotationData {
       packs: (m['packs'] as Map<String, dynamic>).map(
         (k, v) => MapEntry(k, (v as List).cast<String>().toSet()),
       ),
+      deferred: ((m['deferred'] as Map?) ?? const {}).cast<String, int>(),
     );
   }
 
@@ -72,6 +79,7 @@ class RotationData {
     'last': last,
     'disabled': disabled.toList(),
     'packs': packs.map((k, v) => MapEntry(k, v.toList())),
+    'deferred': deferred,
   });
 }
 
@@ -99,7 +107,12 @@ class RotationStore extends AsyncNotifier<RotationData> {
       disabled.add(id);
     }
     await _save(
-      RotationData(last: old.last, disabled: disabled, packs: old.packs),
+      RotationData(
+        last: old.last,
+        disabled: disabled,
+        packs: old.packs,
+        deferred: old.deferred,
+      ),
     );
   }
 
@@ -113,6 +126,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
           last: {...old.last, for (final id in valid) id: today},
           disabled: old.disabled,
           packs: old.packs,
+          deferred: old.deferred,
         ),
       );
     } else {
@@ -124,9 +138,35 @@ class RotationStore extends AsyncNotifier<RotationData> {
             ...old.packs,
             plan.room.id: {...?old.packs[plan.room.id], ...valid},
           },
+          deferred: old.deferred,
         ),
       );
     }
+  }
+
+  Future<void> deferRoom(String roomId) async {
+    final old = state.requireValue;
+    final today = dayNumber(ref.read(clockProvider)());
+    await _save(
+      RotationData(
+        last: old.last,
+        disabled: old.disabled,
+        packs: old.packs,
+        deferred: {...old.deferred, roomId: today},
+      ),
+    );
+  }
+
+  Future<void> undeferRoom(String roomId) async {
+    final old = state.requireValue;
+    await _save(
+      RotationData(
+        last: old.last,
+        disabled: old.disabled,
+        packs: old.packs,
+        deferred: {...old.deferred}..remove(roomId),
+      ),
+    );
   }
 
   Future<void> reset(Room room) async {
@@ -136,6 +176,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         last: old.last,
         disabled: old.disabled,
         packs: {...old.packs}..remove(room.id),
+        deferred: old.deferred,
       ),
     );
   }
@@ -212,6 +253,9 @@ List<Plan> recommend({
         : room.routine || room.id != packId) {
       continue;
     }
+    // Put off for today: the room is out of the rotation until tomorrow, and
+    // comes back with every due task it had.
+    if (packId == null && data.deferred[room.id] == today) continue;
     final pending = room.routine
         ? room.tasks.where((t) {
             final day = data.last[t.id];

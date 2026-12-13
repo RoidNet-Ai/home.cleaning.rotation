@@ -213,6 +213,15 @@ class Home extends ConsumerWidget {
                           .length,
                       lastDay: roomInsight(data!, room, day).lastDay,
                       today: day,
+                      deferred: data.deferred[room.id] == day,
+                      onDefer: () async {
+                        final store = ref.read(rotationProvider.notifier);
+                        if (data.deferred[room.id] == day) {
+                          await store.undeferRoom(room.id);
+                        } else {
+                          await store.deferRoom(room.id);
+                        }
+                      },
                     ),
                   const SizedBox(height: 6),
                   // The week is a line under the list, not the point of the
@@ -242,11 +251,15 @@ class _RoomProgressRow extends StatelessWidget {
     required this.due,
     required this.lastDay,
     required this.today,
+    required this.deferred,
+    required this.onDefer,
   });
   final Room room;
   final int finished, due;
   final int? lastDay;
   final int today;
+  final bool deferred;
+  final VoidCallback onDefer;
 
   @override
   Widget build(BuildContext context) {
@@ -291,8 +304,10 @@ class _RoomProgressRow extends StatelessWidget {
                 Text(
                   // The count says what is left; the line under it says when
                   // the room was last touched, which is what decides whether it
-                  // is the next one to do.
-                  lastDay == null
+                  // is the next one to do. A deferred room says so instead.
+                  deferred
+                      ? l.deferredToday
+                      : lastDay == null
                       ? l.neverCleaned
                       : l.lastCleaned(
                           context.num(today - lastDay!),
@@ -300,6 +315,22 @@ class _RoomProgressRow extends StatelessWidget {
                         ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
+                  ),
+                ),
+                // Put a room off, or bring it back: the smallest control that
+                // answers "not this one today" without lying about history.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: onDefer,
+                    icon: Icon(deferred ? Icons.undo : Icons.snooze, size: 15),
+                    label: Text(deferred ? l.restoreRoom : l.deferRoom),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: theme.textTheme.labelSmall,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),

@@ -177,5 +177,9 @@
   "allDue": "All due rooms",
   "startNow": "Start",
   "nothingDue": "Nothing is due today",
-  "nothingDueBody": "Every room has been done inside its own interval. The week so far is below."
+  "nothingDueBody": "Every room has been done inside its own interval. The week so far is below.",
+  "deferRoom": "Not today",
+  "deferredToday": "Deferred to tomorrow",
+  "deferredNotice": "Deferred. It comes back tomorrow.",
+  "restoreRoom": "Put back"
 }
