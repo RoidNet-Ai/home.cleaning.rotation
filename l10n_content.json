@@ -1,0 +1,31 @@
+{
+ "locales": [
+  "en",
+  "ar"
+ ],
+ "min_coverage": 1.0,
+ "sources": [
+  {
+   "kind": "json",
+   "path": "assets/checklists.json",
+   "neutral": [
+    "id",
+    "icon",
+    "routine",
+    "minutes",
+    "repeatDays",
+    "order"
+   ],
+   "fields": [
+    {
+     "name": "text",
+     "style": "sidecar",
+     "keys": {
+      "en": "en",
+      "ar": "ar"
+     }
+    }
+   ]
+  }
+ ]
+}
