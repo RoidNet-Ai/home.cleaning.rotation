@@ -275,7 +275,10 @@ class _RoomProgressRow extends StatelessWidget {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 3),
-                Text(l.dueTasks(context.num(due)), style: theme.textTheme.bodySmall),
+                Text(
+                  l.dueTasks(context.num(due)),
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -317,11 +320,11 @@ class CleaningChoice extends ConsumerWidget {
     final suggested = rooms == null || data == null
         ? null
         : (recommend(
-                rooms: rooms,
-                data: data,
-                now: now,
-                budget: minutes,
-              ).firstOrNull);
+            rooms: rooms,
+            data: data,
+            now: now,
+            budget: minutes,
+          ).firstOrNull);
     return FocusPage(
       title: l.focusQuestion,
       eyebrow: l.minutes(context.num(minutes)),
@@ -363,29 +366,41 @@ class CleaningChoice extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(
-                roomIcon(suggested.room.icon),
-                color: Theme.of(context).colorScheme.primary,
-                size: 22,
+          // The suggestion is the fastest way into a session, so it must be
+          // tappable: it used to be a plain row that did nothing.
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () =>
+                context.push('/plan/$minutes'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    roomIcon(suggested.room.icon),
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      suggested.room.label(context.isArabic),
+                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l.tasksShort(context.num(suggested.tasks.length)),
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  forwardChevron(context),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  suggested.room.label(context.isArabic),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-              Text(
-                l.tasksShort(context.num(suggested.tasks.length)),
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ],
@@ -477,34 +492,31 @@ class PacksPage extends ConsumerWidget {
   const PacksPage({super.key, required this.minutes});
   final int minutes;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => withRotation(
-    ref,
-    context,
-    (rooms, data) {
-      final l = context.l;
-      return FocusPage(
-        title: l.choosePack,
-        description: l.packIntro,
-        icon: Icons.checklist,
-        children: [
-          for (final room in rooms.where((r) => !r.routine))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(roomIcon(room.icon)),
-              title: Text(room.label(arabic(context))),
-              subtitle: Text(
-                l.progress(
-                  context.num(data.packs[room.id]?.length ?? 0),
-                  context.num(room.tasks.length),
+  Widget build(BuildContext context, WidgetRef ref) =>
+      withRotation(ref, context, (rooms, data) {
+        final l = context.l;
+        return FocusPage(
+          title: l.choosePack,
+          description: l.packIntro,
+          icon: Icons.checklist,
+          children: [
+            for (final room in rooms.where((r) => !r.routine))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(roomIcon(room.icon)),
+                title: Text(room.label(arabic(context))),
+                subtitle: Text(
+                  l.progress(
+                    context.num(data.packs[room.id]?.length ?? 0),
+                    context.num(room.tasks.length),
+                  ),
                 ),
+                onTap: () => context.push('/pack/${room.id}/$minutes'),
+                trailing: forwardChevron(context),
               ),
-              onTap: () => context.push('/pack/${room.id}/$minutes'),
-              trailing: forwardChevron(context),
-            ),
-        ],
-      );
-    },
-  );
+          ],
+        );
+      });
 }
 
 class PackPage extends ConsumerStatefulWidget {
@@ -539,7 +551,9 @@ class _PackState extends ConsumerState<PackPage> {
     return FocusPage(
       title: room.label(arabic(context)),
       icon: roomIcon(room.icon),
-      description: all ? l.packFinished : l.progress(context.num(count), context.num(room.tasks.length)),
+      description: all
+          ? l.packFinished
+          : l.progress(context.num(count), context.num(room.tasks.length)),
       children: [
         if (!all)
           FilledButton(
@@ -603,123 +617,122 @@ class _PlanState extends ConsumerState<PlanPage> {
   final checked = <String>{};
   bool saving = false;
   @override
-  Widget build(BuildContext context) =>
-      withRotation(ref, context, (rooms, data) {
-        final l = context.l;
-        final plans = planList ??= recommend(
-          rooms: rooms,
-          data: data,
-          now: ref.read(clockProvider)(),
-          budget: budgets.contains(widget.minutes) ? widget.minutes : 10,
-          packId: widget.pack,
-        );
-        if (plans.isEmpty) {
-          return FocusPage(
-            title: widget.pack == null ? l.caughtUp : l.packFinished,
-            icon: Icons.check_circle_outline,
-            description: widget.pack == null ? l.caughtUpBody : null,
-            actions: [
-              FilledButton(
-                onPressed: () => context.go('/'),
-                child: Text(l.backHome),
-              ),
-            ],
-            children: [],
-          );
-        }
-        final plan = plans[index];
-        final today = dayNumber(ref.read(clockProvider)());
-        final backlog = plan.room.routine
-            ? plan.room.tasks
-                  .where(
-                    (t) =>
-                        data.last[t.id] == null ||
-                        today - data.last[t.id]! >= t.repeatDays,
-                  )
-                  .length
-            : plan.room.tasks.length -
-                  (data.packs[plan.room.id]?.length ?? 0);
-        return FocusPage(
-          title: plan.room.label(arabic(context)),
-          icon: roomIcon(plan.room.icon),
-          eyebrow: l.roomStep,
-          description: l.planDescription(context.num(plan.minutes)),
-          actions: [
-            if (plans.length > 1 && checked.isEmpty)
-              TextButton(
-                onPressed: saving
-                    ? null
-                    : () => setState(() => index = (index + 1) % plans.length),
-                child: Text(l.skipRoom),
-              ),
-            FilledButton.icon(
-              onPressed: saving || checked.isEmpty
-                  ? null
-                  : () async {
-                      setState(() => saving = true);
-                      try {
-                        await ref
-                            .read(rotationProvider.notifier)
-                            .finish(plan, checked);
-                        if (context.mounted) {
-                          context.go(
-                            '/finish${widget.pack != null ? '?pack=yes' : ''}',
-                          );
-                        }
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l.storageProblem)),
-                          );
-                        }
-                      } finally {
-                        if (mounted) setState(() => saving = false);
-                      }
-                    },
-              icon: const Icon(Icons.check),
-              label: Text(l.finish),
-            ),
-          ],
-          children: [
-            Text(
-              l.sessionProgress(
-                context.num(checked.length),
-                context.num(plan.tasks.length),
-              ),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: plan.tasks.isEmpty
-                  ? 0
-                  : checked.length / plan.tasks.length,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              l.dueTasks(context.num(backlog)),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            for (final t in plan.tasks)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: checked.contains(t.id),
-                title: Text(t.label(arabic(context))),
-                subtitle: Text(l.minutes(context.num(t.minutes))),
-                onChanged: saving
-                    ? null
-                    : (v) => setState(() {
-                        if (v == true) {
-                          checked.add(t.id);
-                        } else {
-                          checked.remove(t.id);
-                        }
-                      }),
-              ),
-          ],
-        );
-      });
+  Widget build(BuildContext context) => withRotation(ref, context, (
+    rooms,
+    data,
+  ) {
+    final l = context.l;
+    final plans = planList ??= recommend(
+      rooms: rooms,
+      data: data,
+      now: ref.read(clockProvider)(),
+      budget: budgets.contains(widget.minutes) ? widget.minutes : 10,
+      packId: widget.pack,
+    );
+    if (plans.isEmpty) {
+      return FocusPage(
+        title: widget.pack == null ? l.caughtUp : l.packFinished,
+        icon: Icons.check_circle_outline,
+        description: widget.pack == null ? l.caughtUpBody : null,
+        actions: [
+          FilledButton(
+            onPressed: () => context.go('/'),
+            child: Text(l.backHome),
+          ),
+        ],
+        children: [],
+      );
+    }
+    final plan = plans[index];
+    final today = dayNumber(ref.read(clockProvider)());
+    final backlog = plan.room.routine
+        ? plan.room.tasks
+              .where(
+                (t) =>
+                    data.last[t.id] == null ||
+                    today - data.last[t.id]! >= t.repeatDays,
+              )
+              .length
+        : plan.room.tasks.length - (data.packs[plan.room.id]?.length ?? 0);
+    return FocusPage(
+      title: plan.room.label(arabic(context)),
+      icon: roomIcon(plan.room.icon),
+      eyebrow: l.roomStep,
+      description: l.planDescription(context.num(plan.minutes)),
+      actions: [
+        if (plans.length > 1 && checked.isEmpty)
+          TextButton(
+            onPressed: saving
+                ? null
+                : () => setState(() => index = (index + 1) % plans.length),
+            child: Text(l.skipRoom),
+          ),
+        FilledButton.icon(
+          onPressed: saving || checked.isEmpty
+              ? null
+              : () async {
+                  setState(() => saving = true);
+                  try {
+                    await ref
+                        .read(rotationProvider.notifier)
+                        .finish(plan, checked);
+                    if (context.mounted) {
+                      context.go(
+                        '/finish${widget.pack != null ? '?pack=yes' : ''}',
+                      );
+                    }
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l.storageProblem)));
+                    }
+                  } finally {
+                    if (mounted) setState(() => saving = false);
+                  }
+                },
+          icon: const Icon(Icons.check),
+          label: Text(l.finish),
+        ),
+      ],
+      children: [
+        Text(
+          l.sessionProgress(
+            context.num(checked.length),
+            context.num(plan.tasks.length),
+          ),
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(
+          value: plan.tasks.isEmpty ? 0 : checked.length / plan.tasks.length,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          l.dueTasks(context.num(backlog)),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        for (final t in plan.tasks)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: checked.contains(t.id),
+            title: Text(t.label(arabic(context))),
+            subtitle: Text(l.minutes(context.num(t.minutes))),
+            onChanged: saving
+                ? null
+                : (v) => setState(() {
+                    if (v == true) {
+                      checked.add(t.id);
+                    } else {
+                      checked.remove(t.id);
+                    }
+                  }),
+          ),
+      ],
+    );
+  });
 }
 
 class DonePage extends ConsumerWidget {

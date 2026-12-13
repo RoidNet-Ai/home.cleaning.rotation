@@ -156,6 +156,38 @@ void main() {
     },
   );
 
+  testWidgets('the suggested room opens its own session when tapped', (t) async {
+    await t.view.resetAndSetSize();
+    t.binding.platformDispatcher.localeTestValue = const Locale('ar');
+    addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
+    final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
+    // A suggestion only exists once the rotation has history, so seed one.
+    final prefs = SharedPreferencesAsync();
+    await prefs.setString(
+      'rotation.v1',
+      RotationData(last: {rooms.first.id: 1}).encode(),
+    );
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogProvider.overrideWith((ref) async => rooms),
+          prefsProvider.overrideWithValue(prefs),
+        ],
+        child: const CleaningApp(),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('١٠ دقيقة'));
+    await t.pumpAndSettle();
+    final suggestion = find.text(rooms.first.label(true));
+    expect(suggestion, findsOneWidget);
+    await t.tap(suggestion);
+    await t.pumpAndSettle();
+    // The plan screen for that room, not back on the choice screen.
+    expect(find.text('خطتك لليوم'), findsOneWidget);
+    expect(find.text('لأي غرض تنظّف اليوم؟'), findsNothing);
+  });
+
   testWidgets('the completion screen shows the day that was actually done', (
     t,
   ) async {
