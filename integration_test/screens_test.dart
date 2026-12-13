@@ -68,6 +68,15 @@ void main() {
     await t.tap(find.text('العودة إلى البداية'));
     await t.pumpAndSettle(const Duration(seconds: 3));
     expect(find.text('كم عندك من وقت للتنظيف؟'), findsWidgets);
+    // A room just cleaned sinks to the bottom of the rotation order, so its row
+    // is below the fold: scroll to the line that says اليوم rather than assuming
+    // it is on the first screen.
+    await t.dragUntilVisible(
+      find.text('اليوم'),
+      find.byType(Scrollable).first,
+      const Offset(0, -220),
+    );
+    await t.pumpAndSettle();
     expect(find.text('اليوم'), findsWidgets);
     await capture(t, 'cleaning-home-after-ar');
 
