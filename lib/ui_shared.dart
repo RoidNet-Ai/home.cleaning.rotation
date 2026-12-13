@@ -17,6 +17,14 @@ String tasksLabel(BuildContext context, int n) =>
 String minutesLabel(BuildContext context, int n) =>
     n == 1 ? context.l.oneMinute : context.l.minutes(context.num(n), n);
 
+/// How far into a room's session the person is. Arabic-Indic zero is a single
+/// dot, so "٠ من أصل ٣" reads as a bullet with no number in it; at zero the line
+/// says it in words instead of printing a mark that looks like punctuation.
+String sessionProgressLabel(BuildContext context, int done, int total) => done ==
+        0
+    ? context.l.sessionProgressNone(context.num(total))
+    : context.l.sessionProgress(context.num(done), context.num(total));
+
 final prefsProvider = Provider<SharedPreferencesAsync>(
   (ref) => SharedPreferencesAsync(),
 );

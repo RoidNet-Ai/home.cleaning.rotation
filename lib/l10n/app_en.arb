@@ -100,11 +100,19 @@
     }
   },
   "sessionProgress": "This session: {doneCount} of {total} done",
+  "sessionProgressNone": "Nothing done yet of {total}",
   "@sessionProgress": {
     "placeholders": {
       "doneCount": {
         "type": "String"
       },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@sessionProgressNone": {
+    "placeholders": {
       "total": {
         "type": "String"
       }

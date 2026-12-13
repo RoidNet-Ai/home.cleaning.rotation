@@ -759,10 +759,7 @@ class _PlanState extends ConsumerState<PlanPage> {
       ],
       children: [
         Text(
-          l.sessionProgress(
-            context.num(checked.length),
-            context.num(plan.tasks.length),
-          ),
+          sessionProgressLabel(context, checked.length, plan.tasks.length),
           style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: 8),

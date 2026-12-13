@@ -99,12 +99,20 @@
       }
     }
   },
-  "sessionProgress": "مهام هذه الجلسة: المنجزة ⁦{doneCount}⁩ من أصل ⁦{total}⁩",
+  "sessionProgress": "أنجزت ⁦{doneCount}⁩ من أصل ⁦{total}⁩",
+  "sessionProgressNone": "لم تبدأ بعد، من أصل ⁦{total}⁩",
   "@sessionProgress": {
     "placeholders": {
       "doneCount": {
         "type": "String"
       },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@sessionProgressNone": {
+    "placeholders": {
       "total": {
         "type": "String"
       }

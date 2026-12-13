@@ -61,7 +61,8 @@ void main() {
       l.planDescription(l.minutes(context.num(40), 40)),
       l.progress(context.num(1), context.num(13)),
       l.dueTasks(context.num(13)),
-      l.sessionProgress(context.num(0), context.num(3)),
+      l.sessionProgress(context.num(1), context.num(3)),
+      l.sessionProgressNone(context.num(3)),
     ];
     for (final text in texts) {
       expect(latin.hasMatch(text), isFalse, reason: text);
