@@ -27,6 +27,9 @@ import 'package:home_cleaning_rotation/ui_shared.dart';
 const _rtl = {'ar', 'fa', 'he', 'ur'};
 
 Future<void> _pumpWith(WidgetTester t, String code) async {
+  // Tear the previous tree down first: pumping the same widget type again reuses its element and
+  // the provider container with it, so the second locale would keep the first one's state.
+  await t.pumpWidget(const SizedBox());
   t.binding.platformDispatcher.localeTestValue = Locale(code);
   addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
   final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
