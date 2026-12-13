@@ -65,6 +65,8 @@
   "resetTitle": "Start this pack over?",
   "continuePack": "Continue this pack",
   "backHome": "Back to start",
+  "undoSession": "Finished by mistake? Undo this session",
+  "sessionUndone": "Session undone. The tasks are back as they were.",
   "storageProblem": "Could not save on this device. Please try again.",
   "loadProblem": "Could not load your rotation.",
   "privacyBody": "This version keeps your language, completed chores and checklist progress on this device. It does not ask for an account, use tracking or send your cleaning activity to RoidNet. Uninstalling the app clears its local data. Links you choose to open are handled by your browser.",

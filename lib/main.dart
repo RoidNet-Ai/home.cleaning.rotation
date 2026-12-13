@@ -848,6 +848,22 @@ class DonePage extends ConsumerWidget {
           },
           child: Text(context.l.backHome),
         ),
+        // Finishing is one tap and takes a whole room off the list. If it was
+        // the wrong tap, the session can be taken back exactly: only the keys
+        // this finish wrote are restored, so a task already done today stays
+        // done.
+        if (data?.undo != null)
+          TextButton(
+            onPressed: () async {
+              await ref.read(rotationProvider.notifier).undoLastFinish();
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.l.sessionUndone)),
+              );
+              context.go('/');
+            },
+            child: Text(context.l.undoSession),
+          ),
       ],
       children: [
         if (tasks > 0)

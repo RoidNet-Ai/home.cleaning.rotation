@@ -46,12 +46,50 @@ List<Room> readRooms(String s) => List.unmodifiable(
 );
 final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
+/// What the most recent finish overwrote, so it can be taken back exactly.
+/// Only the keys that finish wrote are held, with the value each held before it,
+/// so undoing a session never touches a task that was already done today.
+class UndoRecord {
+  const UndoRecord({
+    required this.day,
+    this.lastBefore = const {},
+    this.packRoomId,
+    this.packBefore,
+  });
+  final int day;
+
+  /// Task id to the day number it held before the finish; null when it had no
+  /// entry at all, which is the ordinary case for a task done for the first time.
+  final Map<String, int?> lastBefore;
+
+  /// For a pack session, the room whose pack changed and the set it held before.
+  final String? packRoomId;
+  final Set<String>? packBefore;
+
+  factory UndoRecord.fromJson(Map<String, dynamic> m) => UndoRecord(
+    day: m['day'] as int,
+    lastBefore: ((m['lastBefore'] as Map?) ?? const {}).map(
+      (k, v) => MapEntry(k as String, v as int?),
+    ),
+    packRoomId: m['packRoomId'] as String?,
+    packBefore: (m['packBefore'] as List?)?.cast<String>().toSet(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'day': day,
+    'lastBefore': lastBefore,
+    'packRoomId': packRoomId,
+    'packBefore': packBefore?.toList(),
+  };
+}
+
 class RotationData {
   const RotationData({
     this.last = const {},
     this.disabled = const {},
     this.packs = const {},
     this.deferred = const {},
+    this.undo,
   });
   final Map<String, int> last;
   final Set<String> disabled;
@@ -61,6 +99,9 @@ class RotationData {
   /// A deferral is not a completion: the room comes back tomorrow with its due
   /// tasks untouched, and nothing in the history pretends otherwise.
   final Map<String, int> deferred;
+
+  /// The last session, if it can still be taken back. A new finish replaces it.
+  final UndoRecord? undo;
 
   factory RotationData.decode(String? source) {
     if (source == null) return const RotationData();
@@ -72,6 +113,10 @@ class RotationData {
         (k, v) => MapEntry(k, (v as List).cast<String>().toSet()),
       ),
       deferred: ((m['deferred'] as Map?) ?? const {}).cast<String, int>(),
+      undo: switch (m['undo']) {
+        final Map<String, dynamic> u => UndoRecord.fromJson(u),
+        _ => null,
+      },
     );
   }
 
@@ -80,6 +125,7 @@ class RotationData {
     'disabled': disabled.toList(),
     'packs': packs.map((k, v) => MapEntry(k, v.toList())),
     'deferred': deferred,
+    if (undo != null) 'undo': undo!.toJson(),
   });
 }
 
@@ -118,30 +164,68 @@ class RotationStore extends AsyncNotifier<RotationData> {
 
   Future<void> finish(Plan plan, Set<String> done) async {
     final old = state.requireValue;
-    final valid = plan.tasks.map((t) => t.id).where(done.contains);
+    final valid = plan.tasks.map((t) => t.id).where(done.contains).toList();
+    final today = dayNumber(ref.read(clockProvider)());
     if (plan.room.routine) {
-      final today = dayNumber(ref.read(clockProvider)());
       await _save(
         RotationData(
           last: {...old.last, for (final id in valid) id: today},
           disabled: old.disabled,
           packs: old.packs,
           deferred: old.deferred,
+          undo: UndoRecord(
+            day: today,
+            lastBefore: {for (final id in valid) id: old.last[id]},
+          ),
         ),
       );
     } else {
+      final before = old.packs[plan.room.id] ?? const <String>{};
       await _save(
         RotationData(
           last: old.last,
           disabled: old.disabled,
           packs: {
             ...old.packs,
-            plan.room.id: {...?old.packs[plan.room.id], ...valid},
+            plan.room.id: {...before, ...valid},
           },
           deferred: old.deferred,
+          undo: UndoRecord(
+            day: today,
+            packRoomId: plan.room.id,
+            packBefore: before,
+          ),
         ),
       );
     }
+  }
+
+  /// Puts the last session back the way it was, key by key, and forgets the
+  /// record so a second tap cannot undo something else.
+  Future<void> undoLastFinish() async {
+    final old = state.requireValue;
+    final record = old.undo;
+    if (record == null) return;
+    final last = {...old.last};
+    for (final entry in record.lastBefore.entries) {
+      if (entry.value == null) {
+        last.remove(entry.key);
+      } else {
+        last[entry.key] = entry.value!;
+      }
+    }
+    final packs = {...old.packs};
+    if (record.packRoomId != null) {
+      packs[record.packRoomId!] = {...?record.packBefore};
+    }
+    await _save(
+      RotationData(
+        last: last,
+        disabled: old.disabled,
+        packs: packs,
+        deferred: old.deferred,
+      ),
+    );
   }
 
   Future<void> deferRoom(String roomId) async {
@@ -153,6 +237,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         disabled: old.disabled,
         packs: old.packs,
         deferred: {...old.deferred, roomId: today},
+        undo: old.undo,
       ),
     );
   }
@@ -165,6 +250,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         disabled: old.disabled,
         packs: old.packs,
         deferred: {...old.deferred}..remove(roomId),
+        undo: old.undo,
       ),
     );
   }
@@ -177,6 +263,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         disabled: old.disabled,
         packs: {...old.packs}..remove(room.id),
         deferred: old.deferred,
+        undo: old.undo,
       ),
     );
   }
