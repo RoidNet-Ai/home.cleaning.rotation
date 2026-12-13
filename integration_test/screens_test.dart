@@ -72,7 +72,7 @@ void main() {
     // is below the fold: scroll to the line that says اليوم rather than assuming
     // it is on the first screen.
     await t.dragUntilVisible(
-      find.text('اليوم'),
+      find.text('اليوم').first,
       find.byType(Scrollable).first,
       const Offset(0, -220),
     );
@@ -83,8 +83,10 @@ void main() {
     // The week's line sits under a ten-room list, so it is only on screen when
     // the list is scrolled to its end. Photograph that, or the claim that the
     // line exists is untested on a device.
+    // The week line takes its number from weekWindowDays, so the isolate marks
+    // sit between the words; match on the word that is always there.
     await t.dragUntilVisible(
-      find.textContaining('في آخر ٧ أيام'),
+      find.textContaining('في آخر').first,
       find.byType(Scrollable).first,
       const Offset(0, -220),
     );
@@ -94,14 +96,14 @@ void main() {
     // Put the first room off and photograph the row saying so: the deferral is
     // a state a person has to be able to see, not only one the store records.
     await t.dragUntilVisible(
-      find.widgetWithText(TextButton, 'ليس اليوم'),
+      find.widgetWithText(TextButton, 'ليس اليوم').first,
       find.byType(Scrollable).first,
       const Offset(0, 200),
     );
     await t.tap(find.widgetWithText(TextButton, 'ليس اليوم').first);
     await t.pumpAndSettle(const Duration(seconds: 2));
     await t.dragUntilVisible(
-      find.text('مؤجّلة إلى الغد'),
+      find.text('مؤجّلة إلى الغد').first,
       find.byType(Scrollable).first,
       const Offset(0, -200),
     );
