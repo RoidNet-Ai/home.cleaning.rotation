@@ -89,7 +89,6 @@
       }
     }
   },
-  "ringProgress": "{value} {n, plural, =0{left} one{left} other{left}}",
   "@ringProgress": {
     "placeholders": {
       "value": {

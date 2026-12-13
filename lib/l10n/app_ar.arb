@@ -89,7 +89,6 @@
       }
     }
   },
-  "ringProgress": "{value} {n, plural, =0{مهام} one{متبقية} two{متبقيتان} few{متبقية} many{متبقية} other{متبقية}}",
   "@ringProgress": {
     "placeholders": {
       "value": {

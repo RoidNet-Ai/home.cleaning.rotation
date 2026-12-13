@@ -128,7 +128,24 @@ void main() {
       expect(kitchen.bottom, lessThanOrEqualTo(bath.top));
       expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
-      await t.tap(find.text('١٠ دقائق'));
+      // A list that scrolls has to be walked to its end: a row below the fold is
+    // never built, so an assertion at the top says nothing about it.
+    final lastRoom = find.text('الشرفة أو الفناء');
+    await t.scrollUntilVisible(
+      lastRoom,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+    expect(lastRoom, findsOneWidget, reason: 'the last room must be reachable');
+    await t.scrollUntilVisible(
+      find.text('١٠ دقائق'),
+      -240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('١٠ دقائق'));
       await t.pumpAndSettle();
       expect(find.text('لأي غرض تنظّف اليوم؟'), findsOneWidget);
       expect(find.byType(ChoiceCard), findsNWidgets(3));
