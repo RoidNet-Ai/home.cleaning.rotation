@@ -142,6 +142,36 @@ void main() {
           '$tappedCard, cards in the tree at that moment: '
           '${cards.evaluate().map((e) => (e.widget.key! as ValueKey<String>).value).join(', ')}',
     );
+
+    // The checklist rows answer two questions, how far it got and when it last
+    // moved, and the second half only exists once something has been ticked.
+    // This is the only screen that shows it, so the walk ticks one checklist
+    // task and comes back for the frame, rather than trusting a widget test
+    // about a date.
+    await scrollUntilFound(t, find.text('١٠ دقائق'), step: const Offset(0, 300));
+    await t.tap(find.text('١٠ دقائق'));
+    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
+    await t.tap(find.text('قوائم للمناسبات'));
+    await until(t, find.textContaining('المهام المنجزة'));
+    await capture(t, 'cleaning-packs-before-ar');
+
+    await t.tap(find.byType(ListTile).first);
+    await until(t, find.text('تابع هذه القائمة'));
+    await t.tap(find.text('تابع هذه القائمة'));
+    await until(t, find.byType(CheckboxListTile));
+    await t.tap(find.byType(CheckboxListTile).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('إنهاء تنظيف اليوم'));
+    await until(t, find.text('انتهيت لليوم'));
+    await t.tap(find.text('العودة إلى البداية'));
+    await until(t, find.text('كم عندك من وقت للتنظيف؟'));
+
+    await t.tap(find.text('١٠ دقائق'));
+    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
+    await t.tap(find.text('قوائم للمناسبات'));
+    await until(t, find.textContaining('آخر مهمة اليوم'));
+    expect(find.textContaining('آخر مهمة اليوم'), findsWidgets);
+    await capture(t, 'cleaning-packs-ar');
     await capture(t, 'cleaning-home-deferred-ar');
   });
 }
