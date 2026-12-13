@@ -18,11 +18,11 @@
   "homeTitle": "كم عندك من وقت للتنظيف؟",
   "homeIntro": "حدّد الوقت الذي يمكنك تخصيصه للتنظيف اليوم.",
   "homeEyebrow": "بيتك، غرفة كل مرة",
-  "minutes": "{n} دقيقة",
+  "minutes": "{n, plural, =0{دقائق} one{دقيقة} two{دقيقتان} few{دقائق} many{دقيقة} other{دقيقة}}",
   "@minutes": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -32,10 +32,10 @@
   "packIntro": "هذه قائمة منفصلة لا تغيّر ترتيب التنظيف الدوري.",
   "chooseTime": "اختر مدة التنظيف",
   "roomStep": "خطتك لليوم",
-  "planDescription": "الوقت التقريبي: ⁦{n}⁩ دقيقة. نفّذ المهام بالترتيب وضع علامة على ما تنتهي منه.",
+  "planDescription": "الوقت التقريبي: {minutes}. نفّذ المهام بالترتيب وضع علامة على ما تنتهي منه.",
   "@planDescription": {
     "placeholders": {
-      "n": {
+      "minutes": {
         "type": "String"
       }
     }
@@ -86,11 +86,11 @@
       }
     }
   },
-  "ringProgress": "⁦{n}⁩\nمتبقية",
+  "ringProgress": "{n, plural, =0{مهام} one{متبقية} two{متبقيتان} few{متبقية} many{متبقية} other{متبقية}}",
   "@ringProgress": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -114,11 +114,11 @@
   "roomsHint": "اختر الغرف التي تدخل في الدور.",
   "suggestionNow": "اقتراحنا الآن",
   "nextUp": "التالي في الدور",
-  "tasksShort": "{n} مهام",
+  "tasksShort": "{n, plural, =0{مهام} one{مهمة} two{مهمتان} few{مهام} many{مهمة} other{مهمة}}",
   "@tasksShort": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },

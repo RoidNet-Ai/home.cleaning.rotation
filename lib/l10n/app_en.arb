@@ -18,11 +18,11 @@
   "homeTitle": "How much time do you have?",
   "homeIntro": "Choose how much time you can spend today.",
   "homeEyebrow": "YOUR HOME, ONE ROOM AT A TIME",
-  "minutes": "{n} min",
+  "minutes": "{n, plural, =0{min} one{min} other{min}}",
   "@minutes": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -32,10 +32,10 @@
   "packIntro": "A separate checklist. Your regular rotation stays as it is.",
   "chooseTime": "Choose a time for this room",
   "roomStep": "YOUR PLAN FOR TODAY",
-  "planDescription": "About {n} min. Work through the list in order, and tick off what you finish.",
+  "planDescription": "About {minutes}. Work through the list in order, and tick off what you finish.",
   "@planDescription": {
     "placeholders": {
-      "n": {
+      "minutes": {
         "type": "String"
       }
     }
@@ -86,11 +86,11 @@
       }
     }
   },
-  "ringProgress": "{n}\nleft",
+  "ringProgress": "{n, plural, =0{left} one{left} other{left}}",
   "@ringProgress": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -114,11 +114,11 @@
   "roomsHint": "Pick the rooms that join the rotation.",
   "suggestionNow": "Our suggestion now",
   "nextUp": "Next in the rotation",
-  "tasksShort": "{n} tasks",
+  "tasksShort": "{n, plural, =0{tasks} one{task} other{tasks}}",
   "@tasksShort": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
