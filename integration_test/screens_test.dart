@@ -162,7 +162,10 @@ void main() {
     await t.tap(find.byType(CheckboxListTile).first);
     await t.pumpAndSettle();
     await t.tap(find.text('إنهاء تنظيف اليوم'));
-    await until(t, find.text('انتهيت لليوم'));
+    // A checklist session ends on its own screen: أنهيت هذه الجولة, not the
+    // routine day's انتهيت لليوم. Waiting for the wrong one is a 20 second
+    // timeout and a red run.
+    await until(t, find.text('أنهيت هذه الجولة'));
     await t.tap(find.text('العودة إلى البداية'));
     await until(t, find.text('كم عندك من وقت للتنظيف؟'));
 
