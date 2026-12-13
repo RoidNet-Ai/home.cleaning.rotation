@@ -50,6 +50,15 @@ void main() {
     expect(find.text(routine.ar), findsWidgets);
     final deferButtons = find.widgetWithText(TextButton, 'ليس اليوم');
     expect(deferButtons, findsWidgets);
+    // One control per room that has something due, and no more.
+    expect(deferButtons, findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('home-room-${routine.id}')),
+        matching: find.widgetWithText(TextButton, 'ليس اليوم'),
+      ),
+      findsOneWidget,
+    );
     await t.tap(deferButtons.first);
     for (var i = 0; i < 40; i++) {
       await t.runAsync(
@@ -82,5 +91,50 @@ void main() {
       if (find.text('مؤجّلة إلى الغد').evaluate().isEmpty) break;
     }
     expect(find.text('مؤجّلة إلى الغد'), findsNothing);
+  });
+
+  testWidgets('a room with nothing due does not offer to put it off', (
+    t,
+  ) async {
+    final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
+    final routine = rooms.firstWhere((r) => r.routine);
+    final today = dayNumber(DateTime.now());
+    final prefs = SharedPreferencesAsync();
+    // Everything in this room was done today, so there is nothing to defer.
+    await prefs.setString(
+      RotationStore.storageKey,
+      RotationData(
+        last: {for (final chore in routine.tasks) chore.id: today},
+      ).encode(),
+    );
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogProvider.overrideWith((ref) async => rooms),
+          prefsProvider.overrideWithValue(prefs),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Home(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await t.pump(const Duration(milliseconds: 30));
+      if (find.byType(BudgetButtons).evaluate().isNotEmpty) break;
+    }
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('home-room-${routine.id}')),
+        matching: find.widgetWithText(TextButton, 'ليس اليوم'),
+      ),
+      findsNothing,
+      reason: 'a button that can only do nothing is worse than no button',
+    );
   });
 }

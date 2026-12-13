@@ -319,20 +319,23 @@ class _RoomProgressRow extends StatelessWidget {
                 ),
                 // Put a room off, or bring it back: the smallest control that
                 // answers "not this one today" without lying about history.
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: onDefer,
-                    icon: Icon(deferred ? Icons.undo : Icons.snooze, size: 15),
-                    label: Text(deferred ? l.restoreRoom : l.deferRoom),
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 30),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: theme.textTheme.labelSmall,
+                // Nothing due means nothing to put off, so the control is not
+                // offered: a button that does nothing is worse than no button.
+                if (deferred || due > 0)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: onDefer,
+                      icon: Icon(deferred ? Icons.undo : Icons.snooze, size: 15),
+                      label: Text(deferred ? l.restoreRoom : l.deferRoom),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: theme.textTheme.labelSmall,
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(height: 2),
                 Text(
                   l.dueTasks(context.num(due)),
