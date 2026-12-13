@@ -228,7 +228,7 @@ class Home extends ConsumerWidget {
                   // screen: the morning question is which room is next.
                   Text(
                     '${tasksLabel(context, doneThisWeek(data!, rooms!, day))} '
-                    '${l.inLastWeek}',
+                    '${l.inLastWeek(context.num(weekWindowDays))}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -967,7 +967,7 @@ class DuePage extends ConsumerWidget {
               ),
           const SizedBox(height: 6),
           Text(
-            '${tasksLabel(context, week)} ${l.inLastWeek}',
+            '${tasksLabel(context, week)} ${l.inLastWeek(context.num(weekWindowDays))}',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),

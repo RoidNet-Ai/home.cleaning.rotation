@@ -169,7 +169,14 @@
   "history": "Cleaning history",
   "historyIntro": "Built from what you ticked off. Nothing leaves the phone.",
   "neverCleaned": "Not cleaned yet",
-  "inLastWeek": "in the last 7 days",
+  "inLastWeek": "in the last ⁦{days}⁩ days",
+  "@inLastWeek": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "lastCleaned": "{n, plural, =0{Today} one{Yesterday} other{{value} days ago}}",
   "dueNow": "Due now",
   "@lastCleaned": {

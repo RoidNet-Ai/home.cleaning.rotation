@@ -306,13 +306,17 @@ RoomInsight roomInsight(RotationData data, Room room, int today) {
   return RoomInsight(due: due, doneThisWeek: done, lastDay: last);
 }
 
+/// How many days back the week line counts. The copy states this number, so it
+/// lives here once and the sentence is built from it.
+const weekWindowDays = 7;
+
 /// Everything finished in the last week, across every room and checklist.
 int doneThisWeek(RotationData data, List<Room> rooms, int today) {
   var done = 0;
   for (final room in rooms) {
     for (final chore in room.tasks) {
       final day = data.last[chore.id];
-      if (day != null && today - day < 7) done++;
+      if (day != null && today - day < weekWindowDays) done++;
     }
   }
   return done;
