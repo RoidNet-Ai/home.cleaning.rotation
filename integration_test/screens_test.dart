@@ -108,6 +108,24 @@ void main() {
     // control is under the finger. Look up first, then down, and say so if
     // neither finds it: a scroll in one direction only was the failure.
     final deferred = find.text('مؤجّلة إلى الغد');
+    // If the search below fails, the log should say which card was tapped and
+    // what was actually on screen, so the next failure is a fact rather than a
+    // geometry argument.
+    final cards = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('home-room-'),
+    );
+    String tappedCard = '(unknown)';
+    final tappedAncestor = find.ancestor(
+      of: find.widgetWithText(TextButton, 'أجّلها إلى الغد').first,
+      matching: cards,
+    );
+    if (tappedAncestor.evaluate().isNotEmpty) {
+      tappedCard =
+          (tappedAncestor.evaluate().first.widget.key! as ValueKey<String>)
+              .value;
+    }
     for (var i = 0; i < 12 && deferred.evaluate().isEmpty; i++) {
       await t.drag(find.byType(Scrollable).first, const Offset(0, 220));
       await t.pumpAndSettle();
@@ -119,7 +137,10 @@ void main() {
     expect(
       deferred,
       findsWidgets,
-      reason: 'the deferred row was not found scrolling up or down',
+      reason:
+          'the deferred row was not found scrolling up or down; tapped card '
+          '$tappedCard, cards in the tree at that moment: '
+          '${cards.evaluate().map((e) => (e.widget.key! as ValueKey<String>).value).join(', ')}',
     );
     await capture(t, 'cleaning-home-deferred-ar');
   });
