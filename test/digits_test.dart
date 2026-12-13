@@ -75,6 +75,12 @@ void main() {
     expect(l.minutes('٣', 3), contains('دقائق'));
     expect(l.minutes('١١', 11), contains('دقيقة'));
     expect(l.minutes('١٠٠', 100), contains('دقيقة'));
+    // A remainder is not the number itself: 101 is not one and 102 is not the
+    // dual, but 103 takes the few form because its last two digits do.
+    expect(l.minutes('١٠١', 101), contains('دقيقة'));
+    expect(l.minutes('١٠٢', 102), contains('دقيقة'));
+    expect(l.minutes('١٠٣', 103), contains('دقائق'));
+    expect(l.minutes('١١١', 111), contains('دقيقة'));
     expect(l.tasksShort('١', 1), contains('مهمة'));
     expect(l.tasksShort('٢', 2), contains('مهمتان'));
     expect(l.tasksShort('٣', 3), contains('مهام'));
