@@ -28,7 +28,7 @@ void main() {
     expect(find.text('كم عندك من وقت للتنظيف؟'), findsWidgets);
     await capture(t, 'cleaning-home-ar');
 
-    await t.tap(find.text('١٠ دقيقة'));
+    await t.tap(find.text('١٠ دقائق'));
     await t.pumpAndSettle();
     expect(find.text('لأي غرض تنظّف اليوم؟'), findsWidgets);
     await capture(t, 'cleaning-choose-ar');
