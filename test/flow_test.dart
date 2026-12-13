@@ -128,7 +128,7 @@ void main() {
       expect(kitchen.bottom, lessThanOrEqualTo(bath.top));
       expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
-      await t.tap(find.text('١٠ دقيقة'));
+      await t.tap(find.text('١٠ دقائق'));
       await t.pumpAndSettle();
       expect(find.text('لأي غرض تنظّف اليوم؟'), findsOneWidget);
       expect(find.byType(ChoiceCard), findsNWidgets(3));
@@ -177,7 +177,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text('١٠ دقيقة'));
+    await t.tap(find.text('١٠ دقائق'));
     await t.pumpAndSettle();
     final suggestion = find.text(rooms.first.label(true));
     expect(suggestion, findsOneWidget);
@@ -202,7 +202,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text('١٠ دقيقة'));
+    await t.tap(find.text('١٠ دقائق'));
     await t.pumpAndSettle();
     await t.tap(find.text('التنظيف الدوري'));
     await t.pumpAndSettle();

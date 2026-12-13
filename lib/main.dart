@@ -129,11 +129,11 @@ class BudgetButtons extends StatelessWidget {
           child: i == 0
               ? FilledButton(
                   onPressed: () => context.push('/choose/$min'),
-                  child: Text('${context.num(min)} ${context.l.minutes(min)}'),
+                  child: Text(context.l.minutes(context.num(min), min)),
                 )
               : OutlinedButton(
                   onPressed: () => context.push('/choose/$min'),
-                  child: Text('${context.num(min)} ${context.l.minutes(min)}'),
+                  child: Text(context.l.minutes(context.num(min), min)),
                 ),
         ),
     ],
@@ -327,7 +327,7 @@ class CleaningChoice extends ConsumerWidget {
           ).firstOrNull);
     return FocusPage(
       title: l.focusQuestion,
-      eyebrow: '${context.num(minutes)} ${l.minutes(minutes)}',
+      eyebrow: l.minutes(context.num(minutes), minutes),
       icon: Icons.cleaning_services_outlined,
       headerActions: [
         IconButton(
@@ -391,7 +391,7 @@ class CleaningChoice extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '${context.num(suggested.tasks.length)} ${l.tasksShort(suggested.tasks.length)}',
+                    l.tasksShort(context.num(suggested.tasks.length), suggested.tasks.length),
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -658,7 +658,7 @@ class _PlanState extends ConsumerState<PlanPage> {
       title: plan.room.label(arabic(context)),
       icon: roomIcon(plan.room.icon),
       eyebrow: l.roomStep,
-      description: l.planDescription('${context.num(plan.minutes)} ${l.minutes(plan.minutes)}'),
+      description: l.planDescription(l.minutes(context.num(plan.minutes), plan.minutes)),
       actions: [
         if (plans.length > 1 && checked.isEmpty)
           TextButton(
@@ -719,7 +719,7 @@ class _PlanState extends ConsumerState<PlanPage> {
             controlAffinity: ListTileControlAffinity.leading,
             value: checked.contains(t.id),
             title: Text(t.label(arabic(context))),
-            subtitle: Text('${context.num(t.minutes)} ${l.minutes(t.minutes)}'),
+            subtitle: Text(l.minutes(context.num(t.minutes), t.minutes)),
             onChanged: saving
                 ? null
                 : (v) => setState(() {

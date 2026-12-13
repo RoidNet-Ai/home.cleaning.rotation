@@ -112,7 +112,7 @@ void main() {
     expect(find.text('كم عندك من وقت للتنظيف؟'), findsOneWidget);
     expect(find.byKey(const ValueKey('home-room-kitchen')), findsOneWidget);
     await t.runAsync(() => shot(t, 'cleaning-landscape-ar.png'));
-    await t.tap(find.text('١٠ دقيقة'));
+    await t.tap(find.text('١٠ دقائق'));
     await t.pumpAndSettle();
     await t.tap(find.text('التنظيف الدوري'));
     await t.pumpAndSettle();

@@ -56,8 +56,8 @@ void main() {
     );
     final l = AppLocalizations.of(context)!;
     final texts = [
-      '${context.num(10)} ${l.minutes(10)}',
-      l.planDescription('${context.num(40)} ${l.minutes(40)}'),
+      l.minutes(context.num(10), 10),
+      l.planDescription(l.minutes(context.num(40), 40)),
       l.progress(context.num(1), context.num(13)),
       l.dueTasks(context.num(13)),
       l.sessionProgress(context.num(0), context.num(3)),
@@ -66,20 +66,20 @@ void main() {
       expect(latin.hasMatch(text), isFalse, reason: text);
       expect(RegExp('[٠-٩]').hasMatch(text), isTrue, reason: text);
     }
-    expect('${context.num(10)} ${l.minutes(10)}', contains('١٠'));
+    expect(l.minutes(context.num(10), 10), contains('١٠'));
     // The noun has to change with the number: one, two, three and eleven each
     // take a different form in Arabic, and a fixed noun is wrong at most of
     // them.
-    expect(l.minutes(1), 'دقيقة');
-    expect(l.minutes(2), 'دقيقتان');
-    expect(l.minutes(3), 'دقائق');
-    expect(l.minutes(11), 'دقيقة');
-    expect(l.minutes(100), 'دقيقة');
-    expect(l.tasksShort(1), 'مهمة');
-    expect(l.tasksShort(2), 'مهمتان');
-    expect(l.tasksShort(3), 'مهام');
-    expect(l.tasksShort(11), 'مهمة');
-    expect(l.tasksShort(100), 'مهمة');
+    expect(l.minutes('١', 1), contains('دقيقة'));
+    expect(l.minutes('٢', 2), contains('دقيقتان'));
+    expect(l.minutes('٣', 3), contains('دقائق'));
+    expect(l.minutes('١١', 11), contains('دقيقة'));
+    expect(l.minutes('١٠٠', 100), contains('دقيقة'));
+    expect(l.tasksShort('١', 1), contains('مهمة'));
+    expect(l.tasksShort('٢', 2), contains('مهمتان'));
+    expect(l.tasksShort('٣', 3), contains('مهام'));
+    expect(l.tasksShort('١١', 11), contains('مهمة'));
+    expect(l.tasksShort('١٠٠', 100), contains('مهمة'));
     expect(l.dueTasks(context.num(13)), contains('١٣'));
   });
 

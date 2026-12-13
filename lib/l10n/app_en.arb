@@ -18,9 +18,12 @@
   "homeTitle": "How much time do you have?",
   "homeIntro": "Choose how much time you can spend today.",
   "homeEyebrow": "YOUR HOME, ONE ROOM AT A TIME",
-  "minutes": "{n, plural, =0{min} one{min} other{min}}",
+  "minutes": "{value} {n, plural, =0{min} one{min} other{min}}",
   "@minutes": {
     "placeholders": {
+      "value": {
+        "type": "String"
+      },
       "n": {
         "type": "int"
       }
@@ -86,9 +89,12 @@
       }
     }
   },
-  "ringProgress": "{n, plural, =0{left} one{left} other{left}}",
+  "ringProgress": "{value} {n, plural, =0{left} one{left} other{left}}",
   "@ringProgress": {
     "placeholders": {
+      "value": {
+        "type": "String"
+      },
       "n": {
         "type": "int"
       }
@@ -114,9 +120,12 @@
   "roomsHint": "Pick the rooms that join the rotation.",
   "suggestionNow": "Our suggestion now",
   "nextUp": "Next in the rotation",
-  "tasksShort": "{n, plural, =0{tasks} one{task} other{tasks}}",
+  "tasksShort": "{value} {n, plural, =0{tasks} one{task} other{tasks}}",
   "@tasksShort": {
     "placeholders": {
+      "value": {
+        "type": "String"
+      },
       "n": {
         "type": "int"
       }
