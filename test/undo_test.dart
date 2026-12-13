@@ -143,4 +143,25 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(CheckboxListTile), findsNWidgets(count));
   });
+
+  test('undo leaves a deferral and the other rooms alone', () async {
+    final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
+    final routine = rooms.where((r) => r.routine).take(2).toList();
+    final c = await container(rooms);
+    final store = c.read(rotationProvider.notifier);
+    final today = dayNumber(DateTime.now());
+
+    // A room put off for tomorrow, then a session in a different room, then the
+    // session taken back. The deferral is not part of what the finish wrote, so
+    // undoing must not touch it.
+    await store.deferRoom(routine.first.id);
+    final plan = Plan(routine[1], routine[1].tasks.take(2).toList());
+    await store.finish(plan, {for (final t in plan.tasks) t.id});
+    expect(c.read(rotationProvider).requireValue.deferred[routine.first.id], today);
+
+    await store.undoLastFinish();
+    final data = c.read(rotationProvider).requireValue;
+    expect(data.deferred[routine.first.id], today, reason: 'the deferral stands');
+    expect(data.last, isEmpty, reason: 'only the session is taken back');
+  });
 }
