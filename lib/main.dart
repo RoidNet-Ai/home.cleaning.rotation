@@ -235,6 +235,30 @@ class Home extends ConsumerWidget {
                   ),
                 ] else if (rooms != null && data != null)
                   Text(l.caughtUp, style: theme.textTheme.titleMedium),
+                // The done screen offers the take-back once, and a person who
+                // tapped back home has left it behind. The same take-back is
+                // here while the session can still be undone, because the
+                // wrong tap is noticed on the list, not on the screen that
+                // congratulated them.
+                if (data?.undo != null) ...[
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        await ref
+                            .read(rotationProvider.notifier)
+                            .undoLastFinish();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l.sessionUndone)),
+                        );
+                      },
+                      icon: const Icon(Icons.undo, size: 15),
+                      label: Text(l.undoSession),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
