@@ -55,6 +55,7 @@ class UndoRecord {
     this.lastBefore = const {},
     this.packRoomId,
     this.packBefore,
+    this.packLastBefore = const {},
   });
   final int day;
 
@@ -66,6 +67,10 @@ class UndoRecord {
   final String? packRoomId;
   final Set<String>? packBefore;
 
+  /// For a checklist session, the day each ticked task held before it: null
+  /// when it had none, which is the ordinary case for a first tick.
+  final Map<String, int?> packLastBefore;
+
   factory UndoRecord.fromJson(Map<String, dynamic> m) => UndoRecord(
     day: m['day'] as int,
     lastBefore: ((m['lastBefore'] as Map?) ?? const {}).map(
@@ -73,6 +78,9 @@ class UndoRecord {
     ),
     packRoomId: m['packRoomId'] as String?,
     packBefore: (m['packBefore'] as List?)?.cast<String>().toSet(),
+    packLastBefore: ((m['packLastBefore'] as Map?) ?? const {}).map(
+      (k, v) => MapEntry(k as String, v as int?),
+    ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -80,6 +88,7 @@ class UndoRecord {
     'lastBefore': lastBefore,
     'packRoomId': packRoomId,
     'packBefore': packBefore?.toList(),
+    'packLastBefore': packLastBefore,
   };
 }
 
@@ -88,12 +97,18 @@ class RotationData {
     this.last = const {},
     this.disabled = const {},
     this.packs = const {},
+    this.packLast = const {},
     this.deferred = const {},
     this.undo,
   });
   final Map<String, int> last;
   final Set<String> disabled;
   final Map<String, Set<String>> packs;
+
+  /// The day each checklist task was ticked. A checklist task is done once and
+  /// never comes back, so its tick has no due date to read; without this the
+  /// week line could not count a checklist at all.
+  final Map<String, int> packLast;
 
   /// Rooms the user put off for a day, keyed to the day they put them off on.
   /// A deferral is not a completion: the room comes back tomorrow with its due
@@ -112,6 +127,7 @@ class RotationData {
       packs: (m['packs'] as Map<String, dynamic>).map(
         (k, v) => MapEntry(k, (v as List).cast<String>().toSet()),
       ),
+      packLast: ((m['packLast'] as Map?) ?? const {}).cast<String, int>(),
       deferred: ((m['deferred'] as Map?) ?? const {}).cast<String, int>(),
       undo: switch (m['undo']) {
         final Map<String, dynamic> u => UndoRecord.fromJson(u),
@@ -124,6 +140,7 @@ class RotationData {
     'last': last,
     'disabled': disabled.toList(),
     'packs': packs.map((k, v) => MapEntry(k, v.toList())),
+    'packLast': packLast,
     'deferred': deferred,
     if (undo != null) 'undo': undo!.toJson(),
   });
@@ -157,6 +174,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         last: old.last,
         disabled: disabled,
         packs: old.packs,
+        packLast: old.packLast,
         deferred: old.deferred,
       ),
     );
@@ -172,6 +190,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
           last: {...old.last, for (final id in valid) id: today},
           disabled: old.disabled,
           packs: old.packs,
+          packLast: old.packLast,
           deferred: old.deferred,
           undo: UndoRecord(
             day: today,
@@ -180,6 +199,9 @@ class RotationStore extends AsyncNotifier<RotationData> {
         ),
       );
     } else {
+      // A tick on a checklist is a completion like any other, so it carries
+      // the day it was ticked. The week line says it counts every room and
+      // checklist, and a tick with no day is a fact the line cannot read.
       final before = old.packs[plan.room.id] ?? const <String>{};
       await _save(
         RotationData(
@@ -189,11 +211,13 @@ class RotationStore extends AsyncNotifier<RotationData> {
             ...old.packs,
             plan.room.id: {...before, ...valid},
           },
+          packLast: {...old.packLast, for (final id in valid) id: today},
           deferred: old.deferred,
           undo: UndoRecord(
             day: today,
             packRoomId: plan.room.id,
             packBefore: before,
+            packLastBefore: {for (final id in valid) id: old.packLast[id]},
           ),
         ),
       );
@@ -218,11 +242,20 @@ class RotationStore extends AsyncNotifier<RotationData> {
     if (record.packRoomId != null) {
       packs[record.packRoomId!] = {...?record.packBefore};
     }
+    final packLast = {...old.packLast};
+    for (final entry in record.packLastBefore.entries) {
+      if (entry.value == null) {
+        packLast.remove(entry.key);
+      } else {
+        packLast[entry.key] = entry.value!;
+      }
+    }
     await _save(
       RotationData(
         last: last,
         disabled: old.disabled,
         packs: packs,
+        packLast: packLast,
         deferred: old.deferred,
       ),
     );
@@ -236,6 +269,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         last: old.last,
         disabled: old.disabled,
         packs: old.packs,
+        packLast: old.packLast,
         deferred: {...old.deferred, roomId: today},
         undo: old.undo,
       ),
@@ -249,6 +283,7 @@ class RotationStore extends AsyncNotifier<RotationData> {
         last: old.last,
         disabled: old.disabled,
         packs: old.packs,
+        packLast: old.packLast,
         deferred: {...old.deferred}..remove(roomId),
         undo: old.undo,
       ),
@@ -257,11 +292,16 @@ class RotationStore extends AsyncNotifier<RotationData> {
 
   Future<void> reset(Room room) async {
     final old = state.requireValue;
+    // A reset checklist has no ticks left, so it has no ticked days left
+    // either: keeping them would leave the week line counting a tick the list
+    // no longer shows.
+    final ids = {for (final task in room.tasks) task.id};
     await _save(
       RotationData(
         last: old.last,
         disabled: old.disabled,
         packs: {...old.packs}..remove(room.id),
+        packLast: {...old.packLast}..removeWhere((id, _) => ids.contains(id)),
         deferred: old.deferred,
         undo: old.undo,
       ),
@@ -286,6 +326,15 @@ class RoomInsight {
   final int? lastDay;
 }
 
+/// When a task was last done, from whichever record holds it: a routine room
+/// keeps its days in [RotationData.last], a checklist in
+/// [RotationData.packLast], because a checklist task is done once and never
+/// comes back.
+int? doneDay(RotationData data, Chore chore) =>
+    data.last[chore.id] ?? data.packLast[chore.id];
+
+/// Due is a routine-room idea: a checklist task is never due again, so this
+/// reads the routine record alone.
 bool isDue(RotationData data, Chore chore, int today) {
   final day = data.last[chore.id];
   return day == null || today - day >= chore.repeatDays;
@@ -295,7 +344,7 @@ RoomInsight roomInsight(RotationData data, Room room, int today) {
   var done = 0;
   int? last;
   for (final chore in room.tasks) {
-    final day = data.last[chore.id];
+    final day = doneDay(data, chore);
     if (day == null) continue;
     if (today - day < 7) done++;
     if (last == null || day > last) last = day;
@@ -315,7 +364,7 @@ int doneThisWeek(RotationData data, List<Room> rooms, int today) {
   var done = 0;
   for (final room in rooms) {
     for (final chore in room.tasks) {
-      final day = data.last[chore.id];
+      final day = doneDay(data, chore);
       if (day != null && today - day < weekWindowDays) done++;
     }
   }
