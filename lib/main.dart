@@ -781,7 +781,18 @@ class _PlanState extends ConsumerState<PlanPage> {
             controlAffinity: ListTileControlAffinity.leading,
             value: checked.contains(t.id),
             title: Text(t.label(arabic(context))),
-            subtitle: Text(minutesLabel(context, t.minutes)),
+            // The task's own history, not only the room's: "ten minutes" says
+            // what it costs, and the line under it says when it was last done.
+            subtitle: Text(
+              '${minutesLabel(context, t.minutes)} • '
+              '${switch (data.last[t.id]) {
+                null => l.neverCleaned,
+                final day => l.lastCleaned(
+                  context.num(dayNumber(ref.read(clockProvider)()) - day),
+                  dayNumber(ref.read(clockProvider)()) - day,
+                ),
+              }}',
+            ),
             onChanged: saving
                 ? null
                 : (v) => setState(() {
