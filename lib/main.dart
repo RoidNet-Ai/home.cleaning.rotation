@@ -561,6 +561,20 @@ class PacksPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       withRotation(ref, context, (rooms, data) {
         final l = context.l;
+        final today = dayNumber(ref.watch(clockProvider)());
+        // A checklist row says how far it got and when it last moved: the same
+        // "when was this" a person asks of a saved document, asked of a
+        // checklist. A checklist nobody has ticked says only its progress,
+        // because there is no when to give.
+        int? lastTick(Room room) {
+          int? last;
+          for (final task in room.tasks) {
+            final day = data.packLast[task.id];
+            if (day != null && (last == null || day > last)) last = day;
+          }
+          return last;
+        }
+
         return FocusPage(
           title: l.choosePack,
           description: l.packIntro,
@@ -572,10 +586,14 @@ class PacksPage extends ConsumerWidget {
                 leading: Icon(roomIcon(room.icon)),
                 title: Text(room.label(arabic(context))),
                 subtitle: Text(
-                  l.progress(
-                    context.num(data.packs[room.id]?.length ?? 0),
-                    context.num(room.tasks.length),
-                  ),
+                  [
+                    l.progress(
+                      context.num(data.packs[room.id]?.length ?? 0),
+                      context.num(room.tasks.length),
+                    ),
+                    if (lastTick(room) case final day?)
+                      l.lastCleaned(context.num(today - day), today - day),
+                  ].join(' • '),
                 ),
                 onTap: () => context.push('/pack/${room.id}/$minutes'),
                 trailing: forwardChevron(context),
