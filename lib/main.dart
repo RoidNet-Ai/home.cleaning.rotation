@@ -317,6 +317,15 @@ class _RoomProgressRow extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 2),
+                // The card reads as one account of the room, in the order a
+                // person asks: what happened last, what is still due, then what
+                // can be done about it. The control sits under the facts it
+                // acts on rather than between them.
+                Text(
+                  l.dueTasks(context.num(due)),
+                  style: theme.textTheme.bodySmall,
+                ),
                 // Put a room off, or bring it back: the smallest control that
                 // answers "not this one today" without lying about history.
                 // Nothing due means nothing to put off, so the control is not
@@ -336,11 +345,6 @@ class _RoomProgressRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 2),
-                Text(
-                  l.dueTasks(context.num(due)),
-                  style: theme.textTheme.bodySmall,
-                ),
               ],
             ),
           ),

@@ -93,5 +93,28 @@ void main() {
       reason: 'the card carries اليوم more than once, so one of them is a '
           'control reading as a status',
     );
+
+    // The three lines are one account of the room, in the order a person asks:
+    // what happened last, what is still due, then what can be done about it.
+    // Order is what stops them being read as three separate statements, so it
+    // is measured rather than described.
+    final status = find.descendant(of: card, matching: find.text('آخر مهمة اليوم'));
+    final due = find.descendant(of: card, matching: find.textContaining('المستحقة'));
+    final control = find.descendant(
+      of: card,
+      matching: find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
+    );
+    expect(status, findsOneWidget);
+    expect(due, findsOneWidget);
+    expect(control, findsOneWidget);
+    final yStatus = t.getTopLeft(status).dy;
+    final yDue = t.getTopLeft(due).dy;
+    final yControl = t.getTopLeft(control).dy;
+    expect(
+      yStatus < yDue && yDue < yControl,
+      isTrue,
+      reason: 'card order is status $yStatus, due $yDue, control $yControl: '
+          'the control belongs under the facts it acts on',
+    );
   });
 }

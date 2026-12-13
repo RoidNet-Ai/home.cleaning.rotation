@@ -28,7 +28,9 @@ void main() {
   testWidgets('today, yesterday, two days and the rest', (t) async {
     final c = await context(t);
     final l = AppLocalizations.of(c)!;
-    expect(l.lastCleaned(c.num(0), 0), 'اليوم');
+    // The card's subject is the room, so a bare اليوم read as the room being
+    // done. The line names the last task, which is what the value is.
+    expect(l.lastCleaned(c.num(0), 0), 'آخر مهمة اليوم');
     expect(l.lastCleaned(c.num(1), 1), 'أمس');
     expect(l.lastCleaned(c.num(2), 2), 'قبل يومين');
     expect(l.lastCleaned(c.num(3), 3), 'قبل ٣ أيام');

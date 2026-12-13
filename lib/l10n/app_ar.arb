@@ -164,7 +164,7 @@
       }
     }
   },
-  "lastCleaned": "{n, plural, =0{اليوم} one{أمس} two{قبل يومين} few{قبل {value} أيام} many{قبل {value} يومًا} other{قبل {value} يوم}}",
+  "lastCleaned": "{n, plural, =0{آخر مهمة اليوم} one{أمس} two{قبل يومين} few{قبل {value} أيام} many{قبل {value} يومًا} other{قبل {value} يوم}}",
   "dueNow": "مستحق الآن",
   "@lastCleaned": {
     "placeholders": {

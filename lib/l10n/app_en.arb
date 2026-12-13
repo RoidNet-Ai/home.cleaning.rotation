@@ -164,7 +164,7 @@
       }
     }
   },
-  "lastCleaned": "{n, plural, =0{Today} one{Yesterday} other{{value} days ago}}",
+  "lastCleaned": "{n, plural, =0{Last task today} one{Yesterday} other{{value} days ago}}",
   "dueNow": "Due now",
   "@lastCleaned": {
     "placeholders": {

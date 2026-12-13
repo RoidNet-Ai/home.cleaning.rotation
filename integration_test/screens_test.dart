@@ -70,8 +70,8 @@ void main() {
     // A room just cleaned sinks to the bottom of the rotation order, so its row
     // is below the fold: scroll to the line that says اليوم rather than assuming
     // it is on the first screen.
-    await scrollUntilFound(t, find.text('اليوم'), step: const Offset(0, -220));
-    expect(find.text('اليوم'), findsWidgets);
+    await scrollUntilFound(t, find.text('آخر مهمة اليوم'), step: const Offset(0, -220));
+    expect(find.text('آخر مهمة اليوم'), findsWidgets);
     await capture(t, 'cleaning-home-after-ar');
 
     // The week's line sits under a ten-room list, so it is only on screen when
