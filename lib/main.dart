@@ -499,7 +499,7 @@ class PacksPage extends ConsumerWidget {
                 ),
               ),
               onTap: () => context.push('/pack/${room.id}/$minutes'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: forwardChevron(context),
             ),
         ],
       );

@@ -285,6 +285,14 @@ class FocusPage extends StatelessWidget {
   }
 }
 
+/// A "goes somewhere" chevron that points the way the language reads: left in
+/// Arabic, right in English. A hardcoded one is wrong in exactly one language.
+Widget forwardChevron(BuildContext context) => Icon(
+  Directionality.of(context) == TextDirection.rtl
+      ? Icons.chevron_left
+      : Icons.chevron_right,
+);
+
 class ChoiceCard extends StatelessWidget {
   const ChoiceCard({
     super.key,
@@ -341,7 +349,9 @@ class ChoiceCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Icon(
-                Icons.chevron_left,
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
                 color: colors.onSurfaceVariant,
                 size: 22,
               ),
@@ -419,14 +429,14 @@ class SettingsPage extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.lock_outline),
           title: Text(l.privacy),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: forwardChevron(context),
           onTap: () => context.push('/privacy'),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.description_outlined),
           title: Text(l.terms),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: forwardChevron(context),
           onTap: () => context.push('/terms'),
         ),
         const SizedBox(height: 12),
