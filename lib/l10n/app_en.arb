@@ -84,6 +84,14 @@
   "rotationPreview": "Rooms",
   "nextRoom": "Next",
   "dueTasks": "Total room backlog: {n}",
+  "roomBacklogTime": "About {minutes} to clear it",
+  "@roomBacklogTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "@dueTasks": {
     "placeholders": {
       "n": {

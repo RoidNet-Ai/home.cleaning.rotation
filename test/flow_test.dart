@@ -59,7 +59,8 @@ void main() {
       await t.tap(find.text('Routine rotation'));
       await t.pumpAndSettle();
       expect(find.text('Kitchen'), findsOneWidget);
-      expect(find.text('Total room backlog: 13'), findsOneWidget);
+      // The line carries the room's cost as well now, so match its opening.
+      expect(find.textContaining('Total room backlog: 13'), findsOneWidget);
       final first = find.byType(CheckboxListTile).first;
       expect(find.byType(CheckboxListTile), findsNWidgets(3));
       await t.tap(first);

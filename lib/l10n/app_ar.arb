@@ -84,6 +84,14 @@
   "rotationPreview": "الغرف",
   "nextRoom": "التالية",
   "dueTasks": "إجمالي مهام الغرفة المستحقة: ⁦{n}⁩",
+  "roomBacklogTime": "تحتاج نحو ⁦{minutes}⁩ لإنهائها",
+  "@roomBacklogTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "@dueTasks": {
     "placeholders": {
       "n": {

@@ -707,15 +707,15 @@ class _PlanState extends ConsumerState<PlanPage> {
     }
     final plan = plans[index];
     final today = dayNumber(ref.read(clockProvider)());
-    final backlog = plan.room.routine
-        ? plan.room.tasks
-              .where(
-                (t) =>
-                    data.last[t.id] == null ||
-                    today - data.last[t.id]! >= t.repeatDays,
-              )
-              .length
-        : plan.room.tasks.length - (data.packs[plan.room.id]?.length ?? 0);
+    final remaining = plan.room.routine
+        ? plan.room.tasks.where((t) => isDue(data, t, today)).toList()
+        : plan.room.tasks
+              .where((t) => !(data.packs[plan.room.id]?.contains(t.id) ?? false))
+              .toList();
+    final backlog = remaining.length;
+    // What the whole room still costs, not only how many tasks are in it: the
+    // decision on this screen is whether to keep going or stop here.
+    final backlogMinutes = remaining.fold(0, (sum, t) => sum + t.minutes);
     return FocusPage(
       title: plan.room.label(arabic(context)),
       icon: roomIcon(plan.room.icon),
@@ -768,7 +768,10 @@ class _PlanState extends ConsumerState<PlanPage> {
         ),
         const SizedBox(height: 10),
         Text(
-          l.dueTasks(context.num(backlog)),
+          backlog == 0
+              ? l.dueTasks(context.num(backlog))
+              : '${l.dueTasks(context.num(backlog))} · '
+                    '${l.roomBacklogTime(minutesLabel(context, backlogMinutes))}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
