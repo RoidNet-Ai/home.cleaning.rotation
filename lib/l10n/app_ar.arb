@@ -18,7 +18,7 @@
   "homeTitle": "كم عندك من وقت للتنظيف؟",
   "homeIntro": "حدّد الوقت الذي يمكنك تخصيصه للتنظيف اليوم.",
   "homeEyebrow": "بيتك، غرفة كل مرة",
-  "minutes": "{value} {n, plural, =0{دقائق} one{دقيقة} two{دقيقتان} few{دقائق} many{دقيقة} other{دقيقة}}",
+  "minutes": "{n, plural, =0{{value} دقائق} one{{value} دقيقة} two{دقيقتان} few{{value} دقائق} many{{value} دقيقة} other{{value} دقيقة}}",
   "@minutes": {
     "placeholders": {
       "value": {
@@ -129,7 +129,7 @@
   "roomsHint": "اختر الغرف التي تدخل في الدور.",
   "suggestionNow": "اقتراحنا الآن",
   "nextUp": "التالي في الدور",
-  "tasksShort": "{value} {n, plural, =0{مهام} one{مهمة} two{مهمتان} few{مهام} many{مهمة} other{مهمة}}",
+  "tasksShort": "{n, plural, =0{{value} مهام} one{{value} مهمة} two{مهمتان} few{{value} مهام} many{{value} مهمة} other{{value} مهمة}}",
   "@tasksShort": {
     "placeholders": {
       "value": {

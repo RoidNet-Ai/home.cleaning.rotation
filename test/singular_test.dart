@@ -32,14 +32,22 @@ void main() {
     expect(minutesLabel(c, 1), 'دقيقة واحدة');
   });
 
+  testWidgets('two is the dual: the noun alone, no numeral in front of it', (
+    t,
+  ) async {
+    final c = await context(t);
+    // Arabic carries two in the noun itself, so a numeral here would say it
+    // twice.
+    expect(tasksLabel(c, 2), 'مهمتان');
+    expect(minutesLabel(c, 2), 'دقيقتان');
+  });
+
   testWidgets('every other count keeps its numeral and its plural form', (
     t,
   ) async {
     final c = await context(t);
-    expect(tasksLabel(c, 2), '٢ مهمتان');
     expect(tasksLabel(c, 3), '٣ مهام');
     expect(tasksLabel(c, 11), '١١ مهمة');
-    expect(minutesLabel(c, 2), '٢ دقيقتان');
     expect(minutesLabel(c, 10), '١٠ دقائق');
     expect(minutesLabel(c, 40), '٤٠ دقيقة');
   });
