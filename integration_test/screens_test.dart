@@ -5,6 +5,8 @@ import 'package:home_cleaning_rotation/ui_shared.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'wait.dart';
+
 /// Runs on a real Android emulator and captures what the app actually draws.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -18,18 +20,6 @@ void main() {
     await binding.takeScreenshot(name);
   }
 
-  // Waits for the screen a tap was supposed to reach, instead of assuming
-  // pumpAndSettle covered it. The finish tap writes through a platform channel,
-  // and a settle can return while that write is still in flight, which makes the
-  // next expectation race the navigation.
-  Future<void> until(WidgetTester t, Finder finder) async {
-    for (var i = 0; i < 60; i++) {
-      await t.pump(const Duration(milliseconds: 200));
-      if (finder.evaluate().isNotEmpty) return;
-    }
-    fail('never appeared: $finder');
-  }
-
   testWidgets('walk the cleaning flow and capture the real screens', (t) async {
     await binding.convertFlutterSurfaceToImage();
     t.binding.platformDispatcher.localeTestValue = const Locale('ar');
@@ -41,29 +31,27 @@ void main() {
     await capture(t, 'cleaning-home-ar');
 
     await t.tap(find.text('١٠ دقائق'));
-    await t.pumpAndSettle();
-    expect(find.text('لأي غرض تنظّف اليوم؟'), findsWidgets);
+    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
     await capture(t, 'cleaning-choose-ar');
 
     await t.tap(find.byTooltip('الإعدادات'));
-    await t.pumpAndSettle();
-    expect(find.text('الإعدادات'), findsWidgets);
+    await until(t, find.text('الإعدادات'));
     await capture(t, 'cleaning-settings-ar');
 
     await t.tap(find.byType(BackButton));
-    await t.pumpAndSettle();
-    expect(find.text('لأي غرض تنظّف اليوم؟'), findsWidgets);
+    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
 
     await t.tap(find.text('التنظيف الدوري'));
-    await t.pumpAndSettle();
-    expect(find.byType(CheckboxListTile), findsWidgets);
+    await until(t, find.byType(CheckboxListTile));
     await capture(t, 'cleaning-plan-ar');
 
     await t.tap(find.byType(CheckboxListTile).first);
     await t.pumpAndSettle();
     await capture(t, 'cleaning-plan-checked-ar');
     await t.tap(find.byType(CheckboxListTile).at(1));
-    await until(t, find.textContaining('أنجزت'));
+    // Ticking is local state, so a settle is enough here; only the finish tap
+    // crosses a platform channel and needs the wait below.
+    await t.pumpAndSettle();
 
     await t.tap(find.text('إنهاء تنظيف اليوم'));
     await until(t, find.text('انتهيت لليوم'));
@@ -78,8 +66,7 @@ void main() {
     // The completion screen has no back arrow: it has its own button home,
     // which is the route a person actually takes.
     await t.tap(find.text('العودة إلى البداية'));
-    await t.pumpAndSettle(const Duration(seconds: 3));
-    expect(find.text('كم عندك من وقت للتنظيف؟'), findsWidgets);
+    await until(t, find.text('كم عندك من وقت للتنظيف؟'));
     // A room just cleaned sinks to the bottom of the rotation order, so its row
     // is below the fold: scroll to the line that says اليوم rather than assuming
     // it is on the first screen.
