@@ -58,5 +58,30 @@ void main() {
     expect(find.text('انتهيت لليوم'), findsWidgets);
     expect(find.byType(TodaySummary), findsOneWidget);
     await capture(t, 'cleaning-done-ar');
+
+    // Back on the home screen after a finished session: the room that was just
+    // cleaned now carries today's date instead of "not cleaned yet", which is
+    // the whole point of the last-done line. The first home frame is taken
+    // before anything has been done and can only ever show the empty case.
+    await t.tap(find.byType(BackButton).first);
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    if (find.text('كم عندك من وقت للتنظيف؟').evaluate().isEmpty) {
+      await t.tap(find.byType(BackButton).first);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+    }
+    expect(find.text('كم عندك من وقت للتنظيف؟'), findsWidgets);
+    expect(find.text('اليوم'), findsWidgets);
+    await capture(t, 'cleaning-home-after-ar');
+
+    // The week's line sits under a ten-room list, so it is only on screen when
+    // the list is scrolled to its end. Photograph that, or the claim that the
+    // line exists is untested on a device.
+    await t.dragUntilVisible(
+      find.textContaining('في آخر ٧ أيام'),
+      find.byType(Scrollable).first,
+      const Offset(0, -220),
+    );
+    await t.pumpAndSettle();
+    await capture(t, 'cleaning-home-week-ar');
   });
 }
