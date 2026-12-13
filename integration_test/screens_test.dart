@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:home_cleaning_rotation/l10n/app_localizations.dart';
 import 'package:home_cleaning_rotation/main.dart';
 import 'package:home_cleaning_rotation/ui_shared.dart';
 import 'package:integration_test/integration_test.dart';
@@ -27,21 +28,31 @@ void main() {
 
     await t.pumpWidget(const ProviderScope(child: CleaningApp()));
     await t.pumpAndSettle();
-    expect(find.text('كم عندك من وقت للتنظيف؟'), findsWidgets);
+    // Every wait below reads its text from the app's own string table, never
+    // from a copy typed here. Three device runs died on a literal that had
+    // drifted from what the screen says; a lookup cannot drift, and a missing
+    // entry fails at compile time instead of twenty seconds into a run.
+    final context = t.element(find.byType(Scaffold).first);
+    final l = AppLocalizations.of(context)!;
+    final tenMinutes = minutesLabel(context, 10);
+    final lastTaskToday = l.lastCleaned(context.num(0), 0);
+    final weekLine = l.inLastWeek('').split(' ').take(2).join(' ');
+    final progressLabel = l.progress('', '').split(':').first;
+    expect(find.text(l.homeTitle), findsWidgets);
     await capture(t, 'cleaning-home-ar');
 
-    await t.tap(find.text('١٠ دقائق'));
-    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
+    await t.tap(find.text(tenMinutes));
+    await until(t, find.text(l.focusQuestion));
     await capture(t, 'cleaning-choose-ar');
 
     await t.tap(find.byTooltip('الإعدادات'));
-    await until(t, find.text('الإعدادات'));
+    await until(t, find.text(l.settings));
     await capture(t, 'cleaning-settings-ar');
 
     await t.tap(find.byType(BackButton));
-    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
+    await until(t, find.text(l.focusQuestion));
 
-    await t.tap(find.text('التنظيف الدوري'));
+    await t.tap(find.text(l.rotation));
     await until(t, find.byType(CheckboxListTile));
     await capture(t, 'cleaning-plan-ar');
 
@@ -53,9 +64,9 @@ void main() {
     // crosses a platform channel and needs the wait below.
     await t.pumpAndSettle();
 
-    await t.tap(find.text('إنهاء تنظيف اليوم'));
-    await until(t, find.text('انتهيت لليوم'));
-    expect(find.text('انتهيت لليوم'), findsWidgets);
+    await t.tap(find.text(l.finish));
+    await until(t, find.text(l.completeTitle));
+    expect(find.text(l.completeTitle), findsWidgets);
     expect(find.byType(TodaySummary), findsOneWidget);
     await capture(t, 'cleaning-done-ar');
 
@@ -65,13 +76,13 @@ void main() {
     // before anything has been done and can only ever show the empty case.
     // The completion screen has no back arrow: it has its own button home,
     // which is the route a person actually takes.
-    await t.tap(find.text('العودة إلى البداية'));
-    await until(t, find.text('كم عندك من وقت للتنظيف؟'));
+    await t.tap(find.text(l.backHome));
+    await until(t, find.text(l.homeTitle));
     // A room just cleaned sinks to the bottom of the rotation order, so its row
     // is below the fold: scroll to the line that says اليوم rather than assuming
     // it is on the first screen.
-    await scrollUntilFound(t, find.text('آخر مهمة اليوم'), step: const Offset(0, -220));
-    expect(find.text('آخر مهمة اليوم'), findsWidgets);
+    await scrollUntilFound(t, find.text(lastTaskToday), step: const Offset(0, -220));
+    expect(find.text(lastTaskToday), findsWidgets);
     await capture(t, 'cleaning-home-after-ar');
 
     // The week's line sits under a ten-room list, so it is only on screen when
@@ -81,7 +92,7 @@ void main() {
     // sit between the words; match on the word that is always there.
     await scrollUntilFound(
       t,
-      find.textContaining('في آخر'),
+      find.textContaining(weekLine),
       step: const Offset(0, -220),
     );
     await capture(t, 'cleaning-home-week-ar');
@@ -90,7 +101,7 @@ void main() {
     // a state a person has to be able to see, not only one the store records.
     await scrollUntilFound(
       t,
-      find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
+      find.widgetWithText(TextButton, l.deferRoom),
       step: const Offset(0, 200),
     );
     // The control is the last line of a card, so a scroll can stop with it
@@ -98,16 +109,16 @@ void main() {
     // outside the list and nothing happens, which reads as a missing state
     // further down: bring it fully on screen first.
     await t.ensureVisible(
-      find.widgetWithText(TextButton, 'أجّلها إلى الغد').first,
+      find.widgetWithText(TextButton, l.deferRoom).first,
     );
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(TextButton, 'أجّلها إلى الغد').first);
+    await t.tap(find.widgetWithText(TextButton, l.deferRoom).first);
     await t.pumpAndSettle(const Duration(seconds: 2));
     // The status line that changes sits above the control that was just tapped,
     // so the card's new state can be off the top of the screen while the
     // control is under the finger. Look up first, then down, and say so if
     // neither finds it: a scroll in one direction only was the failure.
-    final deferred = find.text('مؤجّلة إلى الغد');
+    final deferred = find.text(l.deferredToday);
     // If the search below fails, the log should say which card was tapped and
     // what was actually on screen, so the next failure is a fact rather than a
     // geometry argument.
@@ -118,7 +129,7 @@ void main() {
     );
     String tappedCard = '(unknown)';
     final tappedAncestor = find.ancestor(
-      of: find.widgetWithText(TextButton, 'أجّلها إلى الغد').first,
+      of: find.widgetWithText(TextButton, l.deferRoom).first,
       matching: cards,
     );
     if (tappedAncestor.evaluate().isNotEmpty) {
@@ -148,32 +159,32 @@ void main() {
     // This is the only screen that shows it, so the walk ticks one checklist
     // task and comes back for the frame, rather than trusting a widget test
     // about a date.
-    await scrollUntilFound(t, find.text('١٠ دقائق'), step: const Offset(0, 300));
-    await t.tap(find.text('١٠ دقائق'));
-    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
-    await t.tap(find.text('قوائم للمناسبات'));
-    await until(t, find.textContaining('المهام المنجزة'));
+    await scrollUntilFound(t, find.text(tenMinutes), step: const Offset(0, 300));
+    await t.tap(find.text(tenMinutes));
+    await until(t, find.text(l.focusQuestion));
+    await t.tap(find.text(l.packs));
+    await until(t, find.textContaining(progressLabel));
     await capture(t, 'cleaning-packs-before-ar');
 
     await t.tap(find.byType(ListTile).first);
-    await until(t, find.text('تابع هذه القائمة'));
-    await t.tap(find.text('تابع هذه القائمة'));
+    await until(t, find.text(l.continuePack));
+    await t.tap(find.text(l.continuePack));
     await until(t, find.byType(CheckboxListTile));
     await t.tap(find.byType(CheckboxListTile).first);
     await t.pumpAndSettle();
-    await t.tap(find.text('إنهاء تنظيف اليوم'));
+    await t.tap(find.text(l.finish));
     // A checklist session ends on its own screen: أنهيت هذه الجولة, not the
     // routine day's انتهيت لليوم. Waiting for the wrong one is a 20 second
     // timeout and a red run.
-    await until(t, find.text('أنهيت هذه الجولة'));
-    await t.tap(find.text('العودة إلى البداية'));
-    await until(t, find.text('كم عندك من وقت للتنظيف؟'));
+    await until(t, find.text(l.packComplete));
+    await t.tap(find.text(l.backHome));
+    await until(t, find.text(l.homeTitle));
 
-    await t.tap(find.text('١٠ دقائق'));
-    await until(t, find.text('لأي غرض تنظّف اليوم؟'));
-    await t.tap(find.text('قوائم للمناسبات'));
-    await until(t, find.textContaining('آخر مهمة اليوم'));
-    expect(find.textContaining('آخر مهمة اليوم'), findsWidgets);
+    await t.tap(find.text(tenMinutes));
+    await until(t, find.text(l.focusQuestion));
+    await t.tap(find.text(l.packs));
+    await until(t, find.textContaining(lastTaskToday));
+    expect(find.textContaining(lastTaskToday), findsWidgets);
     await capture(t, 'cleaning-packs-ar');
     await capture(t, 'cleaning-home-deferred-ar');
   });
