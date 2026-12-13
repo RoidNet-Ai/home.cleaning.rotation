@@ -8,6 +8,15 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_config.dart';
 import 'l10n/app_localizations.dart';
 
+/// A count written inside a sentence. Arabic does not put a numeral on the
+/// singular: one task is مهمة واحدة, not ١ مهمة, and one minute is دقيقة واحدة.
+/// Every other count keeps the numeral and the ICU form the table carries.
+String tasksLabel(BuildContext context, int n) =>
+    n == 1 ? context.l.oneTask : context.l.tasksShort(context.num(n), n);
+
+String minutesLabel(BuildContext context, int n) =>
+    n == 1 ? context.l.oneMinute : context.l.minutes(context.num(n), n);
+
 final prefsProvider = Provider<SharedPreferencesAsync>(
   (ref) => SharedPreferencesAsync(),
 );

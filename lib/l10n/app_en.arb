@@ -153,5 +153,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "oneTask": "1 task",
+  "oneMinute": "1 minute"
 }
