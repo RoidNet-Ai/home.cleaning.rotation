@@ -70,12 +70,7 @@ void main() {
     // A room just cleaned sinks to the bottom of the rotation order, so its row
     // is below the fold: scroll to the line that says اليوم rather than assuming
     // it is on the first screen.
-    await t.dragUntilVisible(
-      find.text('اليوم').first,
-      find.byType(Scrollable).first,
-      const Offset(0, -220),
-    );
-    await t.pumpAndSettle();
+    await scrollUntilFound(t, find.text('اليوم'), step: const Offset(0, -220));
     expect(find.text('اليوم'), findsWidgets);
     await capture(t, 'cleaning-home-after-ar');
 
@@ -84,29 +79,27 @@ void main() {
     // line exists is untested on a device.
     // The week line takes its number from weekWindowDays, so the isolate marks
     // sit between the words; match on the word that is always there.
-    await t.dragUntilVisible(
-      find.textContaining('في آخر').first,
-      find.byType(Scrollable).first,
-      const Offset(0, -220),
+    await scrollUntilFound(
+      t,
+      find.textContaining('في آخر'),
+      step: const Offset(0, -220),
     );
-    await t.pumpAndSettle();
     await capture(t, 'cleaning-home-week-ar');
 
     // Put the first room off and photograph the row saying so: the deferral is
     // a state a person has to be able to see, not only one the store records.
-    await t.dragUntilVisible(
-      find.widgetWithText(TextButton, 'ليس اليوم').first,
-      find.byType(Scrollable).first,
-      const Offset(0, 200),
+    await scrollUntilFound(
+      t,
+      find.widgetWithText(TextButton, 'ليس اليوم'),
+      step: const Offset(0, 200),
     );
     await t.tap(find.widgetWithText(TextButton, 'ليس اليوم').first);
     await t.pumpAndSettle(const Duration(seconds: 2));
-    await t.dragUntilVisible(
-      find.text('مؤجّلة إلى الغد').first,
-      find.byType(Scrollable).first,
-      const Offset(0, -200),
+    await scrollUntilFound(
+      t,
+      find.text('مؤجّلة إلى الغد'),
+      step: const Offset(0, -200),
     );
-    await t.pumpAndSettle();
     expect(find.text('مؤجّلة إلى الغد'), findsWidgets);
     await capture(t, 'cleaning-home-deferred-ar');
   });
