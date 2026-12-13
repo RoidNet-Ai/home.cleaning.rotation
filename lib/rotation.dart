@@ -145,6 +145,51 @@ int dayNumber(DateTime d) =>
     DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
     Duration.millisecondsPerDay;
 
+/// What one room's history adds up to. [due] uses the same rule the plan uses,
+/// so the number here is the number the plan would offer.
+class RoomInsight {
+  const RoomInsight({
+    required this.due,
+    required this.doneThisWeek,
+    required this.lastDay,
+  });
+  final int due;
+  final int doneThisWeek;
+  final int? lastDay;
+}
+
+bool isDue(RotationData data, Chore chore, int today) {
+  final day = data.last[chore.id];
+  return day == null || today - day >= chore.repeatDays;
+}
+
+RoomInsight roomInsight(RotationData data, Room room, int today) {
+  var done = 0;
+  int? last;
+  for (final chore in room.tasks) {
+    final day = data.last[chore.id];
+    if (day == null) continue;
+    if (today - day < 7) done++;
+    if (last == null || day > last) last = day;
+  }
+  final due = room.tasks
+      .where((c) => room.routine ? isDue(data, c, today) : false)
+      .length;
+  return RoomInsight(due: due, doneThisWeek: done, lastDay: last);
+}
+
+/// Everything finished in the last week, across every room and checklist.
+int doneThisWeek(RotationData data, List<Room> rooms, int today) {
+  var done = 0;
+  for (final room in rooms) {
+    for (final chore in room.tasks) {
+      final day = data.last[chore.id];
+      if (day != null && today - day < 7) done++;
+    }
+  }
+  return done;
+}
+
 class Plan {
   const Plan(this.room, this.tasks);
   final Room room;

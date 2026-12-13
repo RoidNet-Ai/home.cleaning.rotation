@@ -33,6 +33,7 @@ class _AppState extends ConsumerState<CleaningApp> {
       ),
       GoRoute(path: '/terms', builder: (_, _) => const PolicyPage(terms: true)),
       GoRoute(path: '/rooms', builder: (_, _) => const RoomsPage()),
+      GoRoute(path: '/due', builder: (_, _) => const DuePage()),
       GoRoute(
         path: '/packs/:minutes',
         builder: (_, s) => PacksPage(
@@ -205,16 +206,24 @@ class Home extends ConsumerWidget {
                     _RoomProgressRow(
                       room: room,
                       due: room.tasks
-                          .where(
-                            (task) =>
-                                data!.last[task.id] == null ||
-                                day - data.last[task.id]! >= task.repeatDays,
-                          )
+                          .where((task) => isDue(data!, task, day))
                           .length,
                       finished: room.tasks
                           .where((task) => data!.last[task.id] == day)
                           .length,
+                      lastDay: roomInsight(data!, room, day).lastDay,
+                      today: day,
                     ),
+                  const SizedBox(height: 6),
+                  // The week is a line under the list, not the point of the
+                  // screen: the morning question is which room is next.
+                  Text(
+                    '${tasksLabel(context, doneThisWeek(data!, rooms!, day))} '
+                    '${l.inLastWeek}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ] else if (rooms != null && data != null)
                   Text(l.caughtUp, style: theme.textTheme.titleMedium),
               ],
@@ -231,9 +240,13 @@ class _RoomProgressRow extends StatelessWidget {
     required this.room,
     required this.finished,
     required this.due,
+    required this.lastDay,
+    required this.today,
   });
   final Room room;
   final int finished, due;
+  final int? lastDay;
+  final int today;
 
   @override
   Widget build(BuildContext context) {
@@ -275,6 +288,21 @@ class _RoomProgressRow extends StatelessWidget {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 3),
+                Text(
+                  // The count says what is left; the line under it says when
+                  // the room was last touched, which is what decides whether it
+                  // is the next one to do.
+                  lastDay == null
+                      ? l.neverCleaned
+                      : l.lastCleaned(
+                          context.num(today - lastDay!),
+                          today - lastDay!,
+                        ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
                 Text(
                   l.dueTasks(context.num(due)),
                   style: theme.textTheme.bodySmall,
@@ -809,6 +837,148 @@ class DonePage extends ConsumerWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+
+/// What to clean today, in the order this app would take the rooms, with the
+/// last time each was done. The week's count is a line under the list, not the
+/// point of the screen: a person at seven in the morning wants the next room,
+/// not a dashboard.
+class DuePage extends ConsumerWidget {
+  const DuePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    return withRotation(ref, context, (rooms, data) {
+      final now = ref.read(clockProvider)();
+      final today = dayNumber(now);
+      // The order is the app's own: the widest budget so no room is dropped for
+      // not fitting, which would make this list disagree with the plan.
+      final order = recommend(
+        rooms: rooms,
+        data: data,
+        now: now,
+        budget: 40,
+      );
+      final week = doneThisWeek(data, rooms, today);
+      return FocusPage(
+        title: l.dueTitle,
+        description: l.dueIntro,
+        icon: Icons.checklist_rtl,
+        actions: order.isEmpty
+            ? null
+            : [
+                FilledButton.icon(
+                  onPressed: () => context.push('/plan/20'),
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(l.startNow),
+                ),
+              ],
+        children: [
+          if (order.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.nothingDue,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.nothingDueBody,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            )
+          else
+            for (final plan in order)
+              _DueRow(
+                room: plan.room,
+                insight: roomInsight(data, plan.room, today),
+                today: today,
+              ),
+          const SizedBox(height: 6),
+          Text(
+            '${tasksLabel(context, week)} ${l.inLastWeek}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    });
+  }
+}
+
+class _DueRow extends StatelessWidget {
+  const _DueRow({
+    required this.room,
+    required this.insight,
+    required this.today,
+  });
+  final Room room;
+  final RoomInsight insight;
+  final int today;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final last = insight.lastDay;
+    final when = last == null
+        ? l.neverCleaned
+        : l.lastCleaned(context.num(today - last), today - last);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLowest,
+          border: Border.all(color: colors.outlineVariant),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    room.label(context.isArabic),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    when,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              tasksLabel(context, insight.due),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.primary,
+              ),
+            ),
+            const SizedBox(width: 4),
+            forwardChevron(context),
+          ],
+        ),
+      ),
     );
   }
 }

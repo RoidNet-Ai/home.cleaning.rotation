@@ -155,5 +155,27 @@
     }
   },
   "oneTask": "1 task",
-  "oneMinute": "1 minute"
+  "oneMinute": "1 minute",
+  "history": "Cleaning history",
+  "historyIntro": "Built from what you ticked off. Nothing leaves the phone.",
+  "neverCleaned": "Not cleaned yet",
+  "inLastWeek": "in the last 7 days",
+  "lastCleaned": "{n, plural, =0{Today} one{Yesterday} other{{value} days ago}}",
+  "dueNow": "Due now",
+  "@lastCleaned": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dueTitle": "Due now",
+  "dueIntro": "Rooms that need a pass, in the order this app would take them.",
+  "allDue": "All due rooms",
+  "startNow": "Start",
+  "nothingDue": "Nothing is due today",
+  "nothingDueBody": "Every room has been done inside its own interval. The week so far is below."
 }

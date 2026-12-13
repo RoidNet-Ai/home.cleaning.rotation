@@ -155,5 +155,27 @@
     }
   },
   "oneTask": "مهمة واحدة",
-  "oneMinute": "دقيقة واحدة"
+  "oneMinute": "دقيقة واحدة",
+  "history": "سجل التنظيف",
+  "historyIntro": "مبني على ما علّمته أنت. لا شيء يخرج من الهاتف.",
+  "neverCleaned": "لم تُنظّف بعد",
+  "inLastWeek": "في آخر ٧ أيام",
+  "lastCleaned": "{n, plural, =0{اليوم} one{أمس} two{قبل يومين} few{قبل {value} أيام} many{قبل {value} يومًا} other{قبل {value} يوم}}",
+  "dueNow": "مستحق الآن",
+  "@lastCleaned": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dueTitle": "المستحق الآن",
+  "dueIntro": "الغرف التي تحتاج مرورًا، بالترتيب الذي يأخذه التطبيق.",
+  "allDue": "كل الغرف المستحقة",
+  "startNow": "ابدأ",
+  "nothingDue": "لا شيء مستحق اليوم",
+  "nothingDueBody": "كل غرفة أُنجزت داخل مدتها. حصيلة الأسبوع تحت."
 }
