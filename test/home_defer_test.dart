@@ -48,14 +48,14 @@ void main() {
       if (find.byType(BudgetButtons).evaluate().isNotEmpty) break;
     }
     expect(find.text(routine.ar), findsWidgets);
-    final deferButtons = find.widgetWithText(TextButton, 'ليس اليوم');
+    final deferButtons = find.widgetWithText(TextButton, 'أجّلها إلى الغد');
     expect(deferButtons, findsWidgets);
     // One control per room that has something due, and no more.
     expect(deferButtons, findsWidgets);
     expect(
       find.descendant(
         of: find.byKey(ValueKey('home-room-${routine.id}')),
-        matching: find.widgetWithText(TextButton, 'ليس اليوم'),
+        matching: find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
       ),
       findsOneWidget,
     );
@@ -131,7 +131,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(ValueKey('home-room-${routine.id}')),
-        matching: find.widgetWithText(TextButton, 'ليس اليوم'),
+        matching: find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
       ),
       findsNothing,
       reason: 'a button that can only do nothing is worse than no button',

@@ -90,10 +90,10 @@ void main() {
     // a state a person has to be able to see, not only one the store records.
     await scrollUntilFound(
       t,
-      find.widgetWithText(TextButton, 'ليس اليوم'),
+      find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
       step: const Offset(0, 200),
     );
-    await t.tap(find.widgetWithText(TextButton, 'ليس اليوم').first);
+    await t.tap(find.widgetWithText(TextButton, 'أجّلها إلى الغد').first);
     await t.pumpAndSettle(const Duration(seconds: 2));
     await scrollUntilFound(
       t,
