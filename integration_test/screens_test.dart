@@ -93,14 +93,34 @@ void main() {
       find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
       step: const Offset(0, 200),
     );
+    // The control is the last line of a card, so a scroll can stop with it
+    // clipped at the top edge of the viewport. A tap on a clipped control lands
+    // outside the list and nothing happens, which reads as a missing state
+    // further down: bring it fully on screen first.
+    await t.ensureVisible(
+      find.widgetWithText(TextButton, 'أجّلها إلى الغد').first,
+    );
+    await t.pumpAndSettle();
     await t.tap(find.widgetWithText(TextButton, 'أجّلها إلى الغد').first);
     await t.pumpAndSettle(const Duration(seconds: 2));
-    await scrollUntilFound(
-      t,
-      find.text('مؤجّلة إلى الغد'),
-      step: const Offset(0, -200),
+    // The status line that changes sits above the control that was just tapped,
+    // so the card's new state can be off the top of the screen while the
+    // control is under the finger. Look up first, then down, and say so if
+    // neither finds it: a scroll in one direction only was the failure.
+    final deferred = find.text('مؤجّلة إلى الغد');
+    for (var i = 0; i < 12 && deferred.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, 220));
+      await t.pumpAndSettle();
+    }
+    for (var i = 0; i < 24 && deferred.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -220));
+      await t.pumpAndSettle();
+    }
+    expect(
+      deferred,
+      findsWidgets,
+      reason: 'the deferred row was not found scrolling up or down',
     );
-    expect(find.text('مؤجّلة إلى الغد'), findsWidgets);
     await capture(t, 'cleaning-home-deferred-ar');
   });
 }
