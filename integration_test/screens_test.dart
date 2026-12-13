@@ -63,12 +63,10 @@ void main() {
     // cleaned now carries today's date instead of "not cleaned yet", which is
     // the whole point of the last-done line. The first home frame is taken
     // before anything has been done and can only ever show the empty case.
-    await t.tap(find.byType(BackButton).first);
-    await t.pumpAndSettle(const Duration(seconds: 2));
-    if (find.text('كم عندك من وقت للتنظيف؟').evaluate().isEmpty) {
-      await t.tap(find.byType(BackButton).first);
-      await t.pumpAndSettle(const Duration(seconds: 2));
-    }
+    // The completion screen has no back arrow: it has its own button home,
+    // which is the route a person actually takes.
+    await t.tap(find.text('العودة إلى البداية'));
+    await t.pumpAndSettle(const Duration(seconds: 3));
     expect(find.text('كم عندك من وقت للتنظيف؟'), findsWidgets);
     expect(find.text('اليوم'), findsWidgets);
     await capture(t, 'cleaning-home-after-ar');
