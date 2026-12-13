@@ -557,9 +557,12 @@ class TodaySummary extends StatelessWidget {
       ),
       child: Row(
         children: [
-          stat(tasks, l.unitTasks(tasks)),
-          stat(minutes, l.unitMinutes(minutes)),
-          stat(rooms, l.unitRooms(rooms)),
+          // The label is a heading, not a count phrase: the numeral above it
+          // never agrees with it, so no plural branch is involved and two reads
+          // "٢" over "المهام" instead of stuttering "٢ مهمتان".
+          stat(tasks, l.unitTasks),
+          stat(minutes, l.unitMinutes),
+          stat(rooms, l.unitRooms),
         ],
       ),
     );

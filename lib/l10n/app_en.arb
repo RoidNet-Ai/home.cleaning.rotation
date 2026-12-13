@@ -148,30 +148,9 @@
       }
     }
   },
-  "unitTasks": "{n, plural, =0{tasks} one{task} other{tasks}}",
-  "unitMinutes": "{n, plural, =0{minutes} one{minute} other{minutes}}",
-  "unitRooms": "{n, plural, =0{rooms} one{room} other{rooms}}",
-  "@unitTasks": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@unitMinutes": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@unitRooms": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
+  "unitTasks": "Tasks",
+  "unitMinutes": "Minutes",
+  "unitRooms": "Rooms",
   "oneTask": "1 task",
   "oneMinute": "1 minute",
   "history": "Cleaning history",
@@ -206,5 +185,14 @@
   "deferRoom": "Not today",
   "deferredToday": "Deferred to tomorrow",
   "deferredNotice": "Deferred. It comes back tomorrow.",
-  "restoreRoom": "Put back"
+  "restoreRoom": "Put back",
+  "@unitTasks": {
+    "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  },
+  "@unitMinutes": {
+    "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  },
+  "@unitRooms": {
+    "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  }
 }

@@ -148,30 +148,9 @@
       }
     }
   },
-  "unitTasks": "{n, plural, =0{مهام} one{مهمة} two{مهمتان} few{مهام} many{مهمة} other{مهمة}}",
-  "unitMinutes": "{n, plural, =0{دقائق} one{دقيقة} two{دقيقتان} few{دقائق} many{دقيقة} other{دقيقة}}",
-  "unitRooms": "{n, plural, =0{غرف} one{غرفة} two{غرفتان} few{غرف} many{غرفة} other{غرفة}}",
-  "@unitTasks": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@unitMinutes": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@unitRooms": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
+  "unitTasks": "المهام",
+  "unitMinutes": "الدقائق",
+  "unitRooms": "الغرف",
   "oneTask": "مهمة واحدة",
   "oneMinute": "دقيقة واحدة",
   "history": "سجل التنظيف",
@@ -206,5 +185,14 @@
   "deferRoom": "ليس اليوم",
   "deferredToday": "مؤجّلة إلى الغد",
   "deferredNotice": "أُجّلت. تعود غدًا.",
-  "restoreRoom": "إرجاع"
+  "restoreRoom": "إرجاع",
+  "@unitTasks": {
+    "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  },
+  "@unitMinutes": {
+    "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  },
+  "@unitRooms": {
+    "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  }
 }
