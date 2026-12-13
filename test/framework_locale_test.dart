@@ -42,6 +42,10 @@ Future<void> _pumpWith(WidgetTester t, String code) async {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+  });
+
   testWidgets('the framework speaks the app language too', (t) async {
     await _pumpWith(t, 'en');
     final declared = t
