@@ -18,6 +18,18 @@ void main() {
     await binding.takeScreenshot(name);
   }
 
+  // Waits for the screen a tap was supposed to reach, instead of assuming
+  // pumpAndSettle covered it. The finish tap writes through a platform channel,
+  // and a settle can return while that write is still in flight, which makes the
+  // next expectation race the navigation.
+  Future<void> until(WidgetTester t, Finder finder) async {
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (finder.evaluate().isNotEmpty) return;
+    }
+    fail('never appeared: $finder');
+  }
+
   testWidgets('walk the cleaning flow and capture the real screens', (t) async {
     await binding.convertFlutterSurfaceToImage();
     t.binding.platformDispatcher.localeTestValue = const Locale('ar');
@@ -51,10 +63,10 @@ void main() {
     await t.pumpAndSettle();
     await capture(t, 'cleaning-plan-checked-ar');
     await t.tap(find.byType(CheckboxListTile).at(1));
-    await t.pumpAndSettle();
+    await until(t, find.textContaining('أنجزت'));
 
     await t.tap(find.text('إنهاء تنظيف اليوم'));
-    await t.pumpAndSettle();
+    await until(t, find.text('انتهيت لليوم'));
     expect(find.text('انتهيت لليوم'), findsWidgets);
     expect(find.byType(TodaySummary), findsOneWidget);
     await capture(t, 'cleaning-done-ar');
