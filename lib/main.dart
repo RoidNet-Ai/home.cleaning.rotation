@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,8 +7,17 @@ import 'l10n/app_localizations.dart';
 import 'rotation.dart';
 import 'ui_shared.dart';
 import 'pro.dart';
+import 'ads/ads_init.dart';
+import 'ads/banner_ad_bar.dart';
 
-void main() => runApp(const ProviderScope(child: CleaningApp()));
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Consent and the ads SDK run beside the first frame, never in front of it.
+  // start() does not throw: a build that cannot initialise ads runs with them
+  // off instead of taking the app down.
+  unawaited(AdsInit.start());
+  runApp(const ProviderScope(child: CleaningApp()));
+}
 
 class CleaningApp extends ConsumerStatefulWidget {
   const CleaningApp({super.key});
@@ -167,6 +177,9 @@ class Home extends ConsumerWidget {
           ];
     final theme = Theme.of(context);
     return Scaffold(
+      // Collapses to nothing until an ad has loaded, so a build with ads off,
+      // unfilled or unconfigured leaves no empty box behind.
+      bottomNavigationBar: const BannerAdBar(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
