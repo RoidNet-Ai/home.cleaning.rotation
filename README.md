@@ -6,7 +6,7 @@ Each room row on the home screen says when the room was last touched and what is
 
 
 Counted nouns use the ICU plural rules rather than arithmetic on the number: ١ دقيقة، ٢ دقيقتان، ٣ دقائق، ١١ دقيقة، ١٠١ دقيقة، ١٠٣ دقائق. Do not hand-roll a remainder check; a remainder of one is not the number one, and a remainder of two is not the dual. Numerals are formatted by the app's own digit helper and passed into the message, because the plural formatter itself renders Latin digits.
-The bilingual catalogue has 142 original tasks: 103 across ten household rooms or zones, plus 39 in six guest-arrival or move-out checklists. Room sizes differ (6 to 13 tasks), so the home list shows each room's own backlog, and the chosen time cap selects as many of that room's due tasks as fit. Checklist progress is separate from the routine. Estimates are planning guides; follow product labels and the lease or landlord's written move-out instructions. App data is local. No sign-in, tracking, ads, or Firebase.
+The bilingual catalogue has 142 original tasks: 103 across ten household rooms or zones, plus 39 in six guest-arrival or move-out checklists. Room sizes differ (6 to 13 tasks), so the home list shows each room's own backlog, and the chosen time cap selects as many of that room's due tasks as fit. Checklist progress is separate from the routine. Estimates are planning guides; follow product labels and the lease or landlord's written move-out instructions. App data is local. No sign-in, no tracking, no Firebase; the only third-party SDK is a Google AdMob banner.
 
 ## Verify
 
