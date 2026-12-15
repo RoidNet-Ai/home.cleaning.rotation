@@ -8,12 +8,12 @@ Default language on both stores: English (United States). Arabic is an additiona
 
 | Field | Value | Characters |
 | --- | --- | --- |
-| App name, en-US (limit 30) | `Room-by-Room Cleaning` | 21 / 30 |
-| Short description, en-US (limit 80) | `Pick 10, 20 or 40 minutes and clean what is due in one room.` | 60 / 80 |
-| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 1100 / 4,000 |
-| App name, ar (limit 30) | `جدول تنظيف البيت` | 16 / 30 |
-| Short description, ar (limit 80) | `اختر ١٠ أو ٢٠ أو ٤٠ دقيقة ونظّف المستحق في غرفة واحدة.` | 54 / 80 |
-| Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 914 / 4,000 |
+| App name, en-US (limit 30) | `Cleaning Schedule: Room Tasks` | 29 / 30 |
+| Short description, en-US (limit 80) | `Cleaning Schedule: choose your time and see which tasks are due in one room.` | 76 / 80 |
+| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 3087 / 4,000 |
+| App name, ar (limit 30) | `جدول تنظيف البيت غرفة بغرفة` | 27 / 30 |
+| Short description, ar (limit 80) | `جدول تنظيف البيت: اختر الوقت المتاح واعرف ما حان موعد تنظيفه في غرفة واحدة.` | 75 / 80 |
+| Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 2351 / 4,000 |
 | Category | Lifestyle |  |
 | Contains ads | yes. Every ad answer on both stores is the ads-on set (see `docs/store/store-forms.md`) |  |
 | In-app purchases | **no**. Nothing can be bought in this build. The pro offer UI exists, but its catalogue is empty, so no paywall and no locked tile is ever shown. |  |
