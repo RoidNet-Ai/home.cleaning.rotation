@@ -385,7 +385,9 @@ class _ProPageState extends ConsumerState<_ProPage> {
         ),
       ],
       children: [
-        for (final b in _benefits)
+        for (final b in (selected?.benefits.isNotEmpty ?? false)
+            ? selected!.benefits
+            : _benefits)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.check),
