@@ -53,6 +53,7 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
   adb shell settings put global "$s" 0 || true
 done
 adb shell wm size || true
+adb shell settings put global hide_error_dialogs 1 || true
 echo "clean install release APK"
 adb uninstall "$pkg" >/dev/null 2>&1 || true
 adb install build/app/outputs/flutter-apk/app-release.apk || exit 1
