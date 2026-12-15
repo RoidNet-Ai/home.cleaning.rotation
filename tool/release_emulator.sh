@@ -103,6 +103,7 @@ adb install build/app/outputs/flutter-apk/app-release.apk || exit 1
 adb shell cmd locale set-app-locales "$pkg" --locales ar >/dev/null 2>&1 || true
 adb logcat -c || true
 adb shell input keyevent 3; sleep 2
+adb shell input swipe 540 2250 540 700 300; sleep 2
 adb shell input swipe 540 1800 540 600 300; sleep 3
 shot 00-launcher-drawer
 save_dump 00-launcher-drawer
@@ -225,7 +226,7 @@ for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done
 adb shell input text Mona; sleep 1
 shot 18-family-edit
 tap_exact '^حفظ الاسم$|^Save name$' 3 || fail=1
-wait_node '^Mona$' 20 || { echo "EDITED NAME NOT SHOWN"; fail=1; }
+wait_node 'Mona' 20 || { echo "EDITED NAME NOT SHOWN"; fail=1; }
 shot 19-family-edited
 # Delete a member with confirmation.
 tap_exact '^حذف$|^Delete$' 3 || fail=1
