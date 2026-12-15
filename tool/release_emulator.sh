@@ -57,34 +57,34 @@ adb uninstall "$pkg" >/dev/null 2>&1 || true
 adb install build/app/outputs/flutter-apk/app-release.apk || exit 1
 adb logcat -c || true
 echo "cold launch"
-adb shell am start -W -n "$pkg/.MainActivity" || adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+adb shell am start -W -n "$pkg/com.roidnet.home_cleaning_rotation.MainActivity"
 sleep 10
 # UMP consent may appear first; accept/continue if present.
 tapw '^(Consent|Agree|Accept|Continue|Got it)$' 0.5 0.85 3 || true
-if ! wait_node 'How much time' 180; then echo "HOME NOT REACHED"; fail=1; fi
+if ! wait_node 'How much time' 90; then echo "HOME NOT REACHED"; fail=1; fi
 sleep 2; shot 01-home
 tapw '^10 min' 0.2 0.35 4
-wait_node 'Routine rotation' 60 || fail=1
+wait_node 'Routine rotation' 30 || fail=1
 shot 02-choice
 tapw 'Your rooms' 0.5 0.62 4
-wait_node 'Your rooms' 60 || fail=1
+wait_node 'Your rooms' 30 || fail=1
 shot 03-rooms-free-locked
 # Scroll to locked rooms and tap one (locked rows show free/locked counts).
 adb shell input swipe 540 1800 540 700 400; sleep 2
 shot 04-rooms-scrolled
 tapw 'locked' 0.5 0.5 5
-wait_node 'Explore the full version|Watch an ad|Continue for free' 60 || echo "paywall text not found (store may have no prices yet)"
+wait_node 'Explore the full version|Watch an ad|Continue for free' 30 || echo "paywall text not found (store may have no prices yet)"
 shot 05-paywall
 tapw 'Continue for free' 0.85 0.1 3
 back 2
-wait_node 'Routine rotation|How much time' 60 || true
+wait_node 'Routine rotation|How much time' 30 || true
 # Packs: back to choice if needed, then Cleaning packs.
 tapw 'Cleaning packs' 0.5 0.5 4
-wait_node 'What are you getting ready for' 60 || echo "packs page not reached"
+wait_node 'What are you getting ready for' 30 || echo "packs page not reached"
 shot 06-packs
 back 2
 tapw 'Settings' 0.93 0.1 4
-wait_node 'Settings' 60 || echo "settings not reached"
+wait_node 'Settings' 30 || echo "settings not reached"
 shot 07-settings
 tapw 'العربية' 0.3 0.3 4
 shot 08-settings-arabic
