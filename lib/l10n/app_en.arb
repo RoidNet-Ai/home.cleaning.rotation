@@ -259,9 +259,9 @@
     }
   },
   "chooseMinutes": "How much time do you have?",
-  "min5": "٥ د",
-  "min15": "١٥ د",
-  "min30": "٣٠ د",
+  "min5": "5 min",
+  "min15": "15 min",
+  "min30": "30 min",
   "allClean": "Your home is shining",
   "allCleanBody": "Nothing needs you right now. Come back later.",
   "taskDone": "Done",
