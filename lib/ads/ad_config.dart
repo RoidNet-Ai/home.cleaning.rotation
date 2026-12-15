@@ -20,8 +20,10 @@ class AdConfig {
   static const String iosAppId = 'ca-app-pub-1953373847953177~3941009655';
 
   /// The five usual units of each record, live-verified in AdMob
-  /// 2026-12-15 (run 49543406652). Banner, Rewarded, Interstitial and App-open are wired;
-  /// Native is deferred (see docs/competitor-study.md).
+  /// 2026-12-15 (run 49543406652). All five formats are wired and shown:
+  /// banner above the bottom bar, native labelled in the rooms list,
+  /// interstitial after a finished session, app-open on warm resume and
+  /// rewarded as the visible unlock entry. Pro removes all of them.
   static const String androidBannerUnitId =
       'ca-app-pub-1953373847953177/2442601864';
   static const String iosBannerUnitId =
@@ -80,7 +82,13 @@ class AdConfig {
       isReal(androidBannerUnitId) &&
       isReal(iosBannerUnitId) &&
       isReal(androidRewardedUnitId) &&
-      isReal(iosRewardedUnitId);
+      isReal(iosRewardedUnitId) &&
+      isReal(androidInterstitialUnitId) &&
+      isReal(iosInterstitialUnitId) &&
+      isReal(androidNativeUnitId) &&
+      isReal(iosNativeUnitId) &&
+      isReal(androidAppOpenUnitId) &&
+      isReal(iosAppOpenUnitId);
 
   static final RegExp _shape = RegExp(r'^ca-app-pub-\d{16}[~/]\d+$');
 

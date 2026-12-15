@@ -37,7 +37,10 @@ abstract final class FullScreenAds {
 
   static Future<void> preloadRewarded() async {
     if (_blocked || _rewarded != null || _rewardedLoading) return;
-    if (!await AdsInit.whenReady()) return;
+    if (!await AdsInit.whenReady()) {
+      Future<void>.delayed(const Duration(seconds: 5), preloadRewarded);
+      return;
+    }
     if (_blocked || _rewarded != null || _rewardedLoading) return;
     _rewardedLoading = true;
     await RewardedAd.load(
@@ -137,7 +140,10 @@ abstract final class FullScreenAds {
 
   static Future<void> preloadInterstitial() async {
     if (_blocked || _interstitial != null || _interLoading) return;
-    if (!await AdsInit.whenReady()) return;
+    if (!await AdsInit.whenReady()) {
+      Future<void>.delayed(const Duration(seconds: 5), preloadInterstitial);
+      return;
+    }
     if (_blocked || _interstitial != null || _interLoading) return;
     if (!await _interAllowed()) return;
     _interLoading = true;
@@ -222,7 +228,10 @@ abstract final class FullScreenAds {
 
   static Future<void> preloadAppOpen() async {
     if (_blocked || _appOpen != null || _aoLoading) return;
-    if (!await AdsInit.whenReady()) return;
+    if (!await AdsInit.whenReady()) {
+      Future<void>.delayed(const Duration(seconds: 5), preloadAppOpen);
+      return;
+    }
     if (_blocked || _appOpen != null || _aoLoading) return;
     _aoLoading = true;
     await AppOpenAd.load(

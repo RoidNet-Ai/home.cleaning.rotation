@@ -1,7 +1,7 @@
 name: home_cleaning_rotation
 description: 15 minutes is enough - one cleaning task at a time.
 publish_to: none
-version: 1.1.0+4
+version: 1.1.1+5
 environment:
   sdk: '>=3.12.0 <4.0.0'
 dependencies:

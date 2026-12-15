@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
 import 'ads/fullscreen_ads.dart';
+import 'ads/native_ad_card.dart';
 import 'app_config.dart';
 import 'iap_config.dart';
 import 'l10n/app_localizations.dart';
@@ -359,7 +360,12 @@ class _OnboardingState extends ConsumerState<Onboarding> {
     final titles = [l.onbRooms, l.onbMinutes, l.onbFamily, l.onbReminder];
     final hints = [l.onbRoomsHint, l.onbMinutesHint, l.onbFamilyHint, l.onbReminderHint];
     return Scaffold(
-      bottomNavigationBar: const BannerAdBar(),
+      // Banner fully above the system navigation area, never clipped by
+      // it; collapses to nothing until an ad has actually loaded.
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: BannerAdBar(),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -458,7 +464,7 @@ class _OnboardingState extends ConsumerState<Onboarding> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
                             child: _BigChoice(
-                              label: '${context.num(h)}:٠٠'.replaceAll('٠٠', ar ? '٠٠' : '00'),
+                              label: '${context.num(h)}:00',
                               selected: _reminderHour == h,
                               onTap: () => setState(() => _reminderHour = h),
                             ),
@@ -622,7 +628,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${context.num(pct)}${arabic(context) ? '٪' : '%'}',
+                        '${context.num(pct)}%',
                         style: const TextStyle(
                           fontSize: 52,
                           fontWeight: FontWeight.w800,
@@ -876,14 +882,23 @@ class _TaskPageState extends ConsumerState<TaskPage> {
       final hasNextGuest =
           isGuest && widget.guestIndex + 1 < widget.guestQueue!.length;
       return Scaffold(
+        bottomNavigationBar: const SafeArea(
+          top: false,
+          child: BannerAdBar(),
+        ),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.celebration, size: 84),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 48,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.celebration, size: 84),
                 const SizedBox(height: 20),
                 Text(
                   l.celebrate(context.num(task.points)),
@@ -973,7 +988,9 @@ class _TaskPageState extends ConsumerState<TaskPage> {
                     ),
                   ),
                 ],
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -985,122 +1002,164 @@ class _TaskPageState extends ConsumerState<TaskPage> {
         : task.effort == 2
             ? l.effortMedium
             : l.effortHeavy;
+    // Actions and banner are pinned in the bottom bar and the task itself
+    // scrolls: a long task title or a large font can never push the Done /
+    // Skip / Later buttons below the screen edge (the clipped empty frame
+    // under Done in 1.1.0+4). The banner sits fully above the system
+    // navigation area and collapses to nothing until an ad loads.
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.pick.room.label(ar)),
         leading: const BackButton(),
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.guestQueue != null)
-                Text(
-                  l.guestProgress(
-                    context.num(widget.guestIndex + 1),
-                    context.num(widget.guestQueue!.length),
-                  ),
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
-                ),
-              const Spacer(),
-              Icon(roomIcon(widget.pick.room.icon), size: 64),
-              const SizedBox(height: 18),
-              Text(
-                task.label(ar),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  height: 1.25,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '${minutesLabel(context, task.minutes)} · $effort · ${l.pointsLabel(context.num(task.points))}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 28),
-              Center(
-                child: InkWell(
-                  onTap: _toggleTimer,
-                  borderRadius: BorderRadius.circular(100),
-                  child: Container(
-                    width: 190,
-                    height: 190,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: theme.colorScheme.primaryContainer,
-                    ),
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _clock,
-                          style: const TextStyle(
-                            fontSize: 48,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Icon(
-                          _running ? Icons.pause : Icons.play_arrow,
-                          size: 36,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              FilledButton.icon(
-                onPressed: _done,
-                icon: const Icon(Icons.check, size: 30),
-                label: Text(
-                  l.taskDone,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(76),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const BannerAdBar(),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _skip,
-                      child: Text(
-                        l.taskSkip,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  FilledButton.icon(
+                    onPressed: _done,
+                    icon: const Icon(Icons.check, size: 30),
+                    label: Text(
+                      l.taskDone,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(64),
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        l.taskLater,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _skip,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          child: Text(
+                            l.taskSkip,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          child: Text(
+                            l.taskLater,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 32,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.guestQueue != null) ...[
+                    Text(
+                      l.guestProgress(
+                        context.num(widget.guestIndex + 1),
+                        context.num(widget.guestQueue!.length),
+                      ),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  Icon(roomIcon(widget.pick.room.icon), size: 64),
+                  const SizedBox(height: 18),
+                  Text(
+                    task.label(ar),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${minutesLabel(context, task.minutes)} · $effort · ${l.pointsLabel(context.num(task.points))}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  Center(
+                    child: InkWell(
+                      onTap: _toggleTimer,
+                      borderRadius: BorderRadius.circular(100),
+                      child: Container(
+                        width: 190,
+                        height: 190,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: theme.colorScheme.primaryContainer,
+                        ),
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _clock,
+                              style: const TextStyle(
+                                fontSize: 48,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Icon(
+                              _running ? Icons.pause : Icons.play_arrow,
+                              size: 36,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1125,78 +1184,94 @@ class GuestPage extends ConsumerWidget {
         .where((p) => zoneUnlocked(ref, rooms, p.room))
         .toList();
     final hasLocked = freePlan.length < plan.length;
+    // Choices scroll in the body; actions and banner are pinned at the
+    // bottom, so nothing is clipped and no empty band is reserved.
     return Scaffold(
       appBar: AppBar(title: Text(l.guestTitle)),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.guestWhen,
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 24),
-              _BigChoice(label: l.guestInHour, selected: true, onTap: () {}),
-              const SizedBox(height: 14),
-              _BigChoice(label: l.guestTomorrow, selected: false, onTap: () {}),
-              const Spacer(),
-              if (plan.isEmpty)
-                Text(
-                  l.guestReady,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                )
-              else
-                FilledButton(
-                  onPressed: () {
-                    final queue = freePlan.isEmpty ? plan : freePlan;
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => TaskPage(
-                          pick: queue.first,
-                          budget: 30,
-                          guestQueue: queue,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const BannerAdBar(),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (plan.isEmpty)
+                    Text(
+                      l.guestReady,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: () {
+                        final queue = freePlan.isEmpty ? plan : freePlan;
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (_) => TaskPage(
+                              pick: queue.first,
+                              budget: 30,
+                              guestQueue: queue,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        l.guestStart,
+                        style: const TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    );
-                  },
-                  child: Text(
-                    l.guestStart,
-                    style: const TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
                     ),
-                  ),
-                ),
-              if (hasLocked && !ref.watch(proActiveProvider)) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final kitchen = rooms
-                        .where((r) => r.id == 'guest_kitchen')
-                        .firstOrNull;
-                    if (kitchen != null) {
-                      await watchRewardedFor(context, ref, kitchen.id);
-                    }
-                  },
-                  icon: const Icon(Icons.play_circle_outline),
-                  label: Text(l.watchToOpen),
-                ),
-                TextButton(
-                  onPressed: () => openProOffer(context, ref),
-                  child: Text(l.openWithPro),
-                ),
-              ],
-            ],
+                  if (hasLocked && !ref.watch(proActiveProvider)) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final kitchen = rooms
+                            .where((r) => r.id == 'guest_kitchen')
+                            .firstOrNull;
+                        if (kitchen != null) {
+                          await watchRewardedFor(context, ref, kitchen.id);
+                        }
+                      },
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: Text(l.watchToOpen),
+                    ),
+                    TextButton(
+                      onPressed: () => openProOffer(context, ref),
+                      child: Text(l.openWithPro),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              l.guestWhen,
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _BigChoice(label: l.guestInHour, selected: true, onTap: () {}),
+            const SizedBox(height: 14),
+            _BigChoice(label: l.guestTomorrow, selected: false, onTap: () {}),
+          ],
         ),
       ),
     );
@@ -1227,9 +1302,13 @@ class RoomsTab extends ConsumerWidget {
             style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 18),
-          for (final room in routine) ...[
+          for (final (index, room) in routine.indexed) ...[
             _RoomCard(room: room, data: data, today: today, rooms: rooms),
             const SizedBox(height: 12),
+            // Native ad inside the natural rooms list, labelled as an ad.
+            // Collapses to nothing until a creative loads; Pro sees none.
+            if (index == 3 && !ref.watch(proActiveProvider))
+              const NativeAdCard(),
           ],
           const SizedBox(height: 12),
           Text(
@@ -1408,16 +1487,111 @@ class FamilyTab extends ConsumerWidget {
   final List<Room> rooms;
   final RotationData data;
 
+  Future<void> _nameDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    String? existing,
+  }) async {
+    final l = context.l;
+    // Free: 2 members. More members are part of Pro.
+    if (existing == null &&
+        data.members.length >= 2 &&
+        !ref.read(proActiveProvider)) {
+      await openProOffer(context, ref);
+      return;
+    }
+    final controller = TextEditingController(text: existing ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          existing == null ? l.addMemberBig : l.editMember,
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+          decoration: InputDecoration(
+            hintText: l.memberNameHint,
+            labelText: l.memberName,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l.cancel, style: const TextStyle(fontSize: 19)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: Text(
+              existing == null ? l.addMemberBig : l.saveName,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.trim().isEmpty) return;
+    if (existing == null) {
+      await ref.read(rotationProvider.notifier).addMember(name);
+    } else {
+      await ref.read(rotationProvider.notifier).renameMember(existing, name);
+    }
+  }
+
+  Future<void> _deleteDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String member,
+  ) async {
+    final l = context.l;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l.deleteMemberTitle(member),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          l.deleteMemberBody,
+          style: const TextStyle(fontSize: 19, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel, style: const TextStyle(fontSize: 19)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              l.deleteMember,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure == true) {
+      await ref.read(rotationProvider.notifier).removeMember(member);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final ar = arabic(context);
+    final theme = Theme.of(context);
     final today = dayNumber(DateTime.now());
     final points = weeklyPoints(data, today);
-    final members = data.members.isEmpty ? [l.youLabel] : data.members;
-    final sorted = [...members]
+    final sorted = [...data.members]
       ..sort((a, b) => (points[b] ?? 0).compareTo(points[a] ?? 0));
     final turn = turnToday(data, today);
+    final tomorrow = turnTomorrow(data, today);
     final allowed = ref.watch(allowedRoomsProvider);
     final pick = pickNextTask(
       rooms: allowed,
@@ -1433,90 +1607,172 @@ class FamilyTab extends ConsumerWidget {
             l.familyTitle,
             style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
           ),
-          if (turn != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              l.todayTurn(turn),
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+          const SizedBox(height: 14),
+          // First-visit explanation in three short sentences, always here
+          // so a new visitor understands the idea without guessing.
+          Card(
+            color: theme.colorScheme.primaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                l.familyIntro,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1.55,
+                ),
+              ),
             ),
-          ],
-          const SizedBox(height: 22),
+          ),
+          const SizedBox(height: 16),
+          // Today's turn, big and explained, with a clear swap button.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    turn == null ? l.familyTurnSolo : l.todayTurn(turn),
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (turn != null && tomorrow != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l.familyTurnHint(tomorrow),
+                      style: const TextStyle(fontSize: 18, height: 1.45),
+                    ),
+                  ],
+                  if (data.members.length >= 2) ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          ref.read(rotationProvider.notifier).swapTurn(),
+                      icon: const Icon(Icons.swap_horiz, size: 28),
+                      label: Text(
+                        l.familySwapTurn,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(60),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           Text(
-            l.weeklyRace,
+            l.familyMembersTitle,
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
+          Text(
+            l.weeklyRace,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
           for (final (i, member) in sorted.indexed) ...[
             Card(
-              child: ListTile(
-                leading: CircleAvatar(
-                  child: Text(context.num(i + 1)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          child: Text(
+                            context.num(i + 1),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            member,
+                            style: const TextStyle(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          l.pointsLabel(context.num(points[member] ?? 0)),
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _nameDialog(context, ref, existing: member),
+                            icon: const Icon(Icons.edit_outlined),
+                            label: Text(
+                              l.editMember,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _deleteDialog(context, ref, member),
+                            icon: const Icon(Icons.delete_outline),
+                            label: Text(
+                              l.deleteMember,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                title: Text(
-                  member,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                trailing: Text(
-                  l.pointsLabel(context.num(points[member] ?? 0)),
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                onLongPress: data.members.contains(member)
-                    ? () => ref
-                        .read(rotationProvider.notifier)
-                        .removeMember(member)
-                    : null,
               ),
             ),
             const SizedBox(height: 10),
           ],
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () async {
-              // Free: 2 members. More members are part of Pro.
-              if (data.members.length >= 2 && !ref.read(proActiveProvider)) {
-                await openProOffer(context, ref);
-                return;
-              }
-              final controller = TextEditingController();
-              final name = await showDialog<String>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(ctx.l.addMember),
-                  content: TextField(
-                    controller: controller,
-                    autofocus: true,
-                    decoration: InputDecoration(hintText: ctx.l.memberName),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(ctx.l.cancel),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(ctx, controller.text),
-                      child: Text(ctx.l.done),
-                    ),
-                  ],
-                ),
-              );
-              if (name != null && name.trim().isNotEmpty) {
-                await ref.read(rotationProvider.notifier).addMember(name);
-              }
-            },
-            icon: const Icon(Icons.person_add_outlined),
+          const SizedBox(height: 6),
+          FilledButton.icon(
+            onPressed: () => _nameDialog(context, ref),
+            icon: const Icon(Icons.person_add_outlined, size: 30),
             label: Text(
-              l.addMember,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+              l.addMemberBig,
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+            ),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(68),
             ),
           ),
           const SizedBox(height: 14),
-          FilledButton.icon(
+          OutlinedButton.icon(
             onPressed: pick == null
                 ? null
                 : () {
@@ -1700,7 +1956,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   data?.reminderHour == null
                       ? l.reminderOff
                       : l.reminderAt(
-                          '${context.num(data!.reminderHour!)}:${ar ? '٠٠' : '00'}',
+                          '${data!.reminderHour!.toString().padLeft(2, '0')}:'
+                          '${(data.reminderMinute ?? 0).toString().padLeft(2, '0')}',
                         ),
                   subtitle: l.change,
                   onTap: () async {
@@ -1860,9 +2117,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
+                      // One WhatsApp button only: opens a chat to the
+                      // owner's Syrian number with the skill's ready
+                      // message. No phone number is shown as text.
                       OutlinedButton.icon(
                         onPressed: () => _open(
-                          AppConfig.whatsappChat(l.feedbackSubject),
+                          AppConfig.getWhatsappUrl(ar ? 'ar' : 'en'),
                         ),
                         icon: const Icon(Icons.chat_outlined),
                         label: Text(l.whatsapp),
@@ -1871,13 +2131,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         onPressed: () => _open(AppConfig.website),
                         icon: const Icon(Icons.language),
                         label: Text(l.website),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => _open(
-                          Uri(scheme: 'tel', path: AppConfig.contactPhone),
-                        ),
-                        icon: const Icon(Icons.phone_outlined),
-                        label: const Text(AppConfig.contactPhone),
                       ),
                     ],
                   ),

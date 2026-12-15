@@ -224,7 +224,7 @@
   "tabRooms": "الغرف",
   "tabFamily": "العائلة",
   "tabSettings": "الإعدادات",
-  "homeClean": "بيتك نظيف بنسبة {pct}٪",
+  "homeClean": "بيتك نظيف بنسبة {pct}%",
   "@homeClean": {
     "placeholders": {
       "pct": {
@@ -250,7 +250,7 @@
       }
     }
   },
-  "todayTurn": "اليوم دور {name}",
+  "todayTurn": "دور اليوم: {name}",
   "@todayTurn": {
     "placeholders": {
       "name": {
@@ -259,9 +259,9 @@
     }
   },
   "chooseMinutes": "كم عندك وقت؟",
-  "min5": "٥ د",
-  "min15": "١٥ د",
-  "min30": "٣٠ د",
+  "min5": "5 د",
+  "min15": "15 د",
+  "min30": "30 د",
   "allClean": "بيتك يلمع",
   "allCleanBody": "لا شيء يحتاجك الآن. عُد لاحقًا.",
   "taskDone": "تم",
@@ -275,7 +275,7 @@
       }
     }
   },
-  "homeNowClean": "بيتك الآن نظيف بنسبة {pct}٪",
+  "homeNowClean": "بيتك الآن نظيف بنسبة {pct}%",
   "@homeNowClean": {
     "placeholders": {
       "pct": {
@@ -304,7 +304,7 @@
   "letsGo": "هيّا نبدأ",
   "noReminder": "بدون تذكير",
   "roomsTitle": "غرف بيتك",
-  "cleanPct": "نظيفة {pct}٪",
+  "cleanPct": "نظيفة {pct}%",
   "@cleanPct": {
     "placeholders": {
       "pct": {
@@ -322,7 +322,7 @@
   "addMember": "أضف اسمًا",
   "memberName": "الاسم",
   "sharePlan": "شارك خطة اليوم",
-  "sharePlanText": "تنظيف اليوم: {task} ({room}، {minutes} دقيقة). ١٥ دقيقة تكفي!",
+  "sharePlanText": "تنظيف اليوم: {task} ({room}، {minutes} دقيقة). 15 دقيقة تكفي!",
   "@sharePlanText": {
     "placeholders": {
       "task": {
@@ -362,7 +362,7 @@
     }
   },
   "feedbackSubject": "ملاحظات تطبيق تنظيف البيت",
-  "shareAppText": "١٥ دقيقة تكفي — مهمة تنظيف واحدة كل مرة، وضيوفك ما يفاجئونك. {url}",
+  "shareAppText": "15 دقيقة تكفي — مهمة تنظيف واحدة كل مرة، وضيوفك ما يفاجئونك. {url}",
   "@shareAppText": {
     "placeholders": {
       "url": {
@@ -404,5 +404,22 @@
   "proBenefits1": "كل الغرف وكل خطط الضيوف والانتقال",
   "proBenefits2": "أعضاء عائلة بلا حد وإحصاءات مفصلة",
   "proBenefits3": "إزالة كل الإعلانات، مع الاستعادة على أجهزتك الأخرى",
+  "adLabel": "إعلان",
+  "discountTitle": "لحظة — سعر أقل",
+  "discountBody": "نفس المزايا الكاملة بسعر أقل. إغلاق هذه الصفحة يرجعك.",
+  "familyIntro": "أضف أسماء العائلة هنا.\nكل يوم دور واحد منهم ينظّف مهمة اليوم.\nالنقاط تبين من ساعد أكثر هذا الأسبوع.",
+  "familyTurnHint": "كل يوم يتغيّر الدور لشخص آخر. غدًا دور {name}.",
+  "@familyTurnHint": {"placeholders": {"name": {"type": "String"}}},
+  "familyTurnSolo": "أضف اسمًا واحدًا على الأقل، وسيظهر هنا دور كل يوم.",
+  "familySwapTurn": "بدّل الدور",
+  "addMemberBig": "أضف فردًا من العائلة",
+  "editMember": "تعديل",
+  "deleteMember": "حذف",
+  "deleteMemberTitle": "حذف {name}؟",
+  "@deleteMemberTitle": {"placeholders": {"name": {"type": "String"}}},
+  "deleteMemberBody": "سيُحذف هذا الاسم فقط. نقاط بقية العائلة تبقى كما هي.",
+  "saveName": "حفظ الاسم",
+  "memberNameHint": "اكتب الاسم، مثل: سارة",
+  "familyMembersTitle": "أفراد العائلة",
   "firstTaskHint": "مهمتك الأولى جاهزة — بلا حساب وبلا تعقيد."
 }

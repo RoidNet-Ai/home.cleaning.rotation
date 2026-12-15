@@ -250,7 +250,7 @@
       }
     }
   },
-  "todayTurn": "Today it is {name}'s turn",
+  "todayTurn": "Today's turn: {name}",
   "@todayTurn": {
     "placeholders": {
       "name": {
@@ -404,5 +404,22 @@
   "proBenefits1": "Every room and every guest & move-out plan",
   "proBenefits2": "Unlimited family members and detailed stats",
   "proBenefits3": "Remove all ads, restore on your other devices",
+  "adLabel": "Ad",
+  "discountTitle": "Wait — a lower price",
+  "discountBody": "Same full version, lower price. Closing this takes you back.",
+  "familyIntro": "Add your family names here.\nEach day, one of them cleans today's task.\nPoints show who helped most this week.",
+  "familyTurnHint": "The turn moves to someone else each day. Tomorrow is {name}'s turn.",
+  "@familyTurnHint": {"placeholders": {"name": {"type": "String"}}},
+  "familyTurnSolo": "Add at least one name and each day's turn will show here.",
+  "familySwapTurn": "Swap turn",
+  "addMemberBig": "Add a family member",
+  "editMember": "Edit",
+  "deleteMember": "Delete",
+  "deleteMemberTitle": "Delete {name}?",
+  "@deleteMemberTitle": {"placeholders": {"name": {"type": "String"}}},
+  "deleteMemberBody": "Only this name is deleted. Everyone else's points stay.",
+  "saveName": "Save name",
+  "memberNameHint": "Write a name, like: Sara",
+  "familyMembersTitle": "Family members",
   "firstTaskHint": "Your first task is ready — no account, no fuss."
 }

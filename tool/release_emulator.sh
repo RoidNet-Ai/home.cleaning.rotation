@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Release-build emulator proof for 1.1.0: clean install, onboarding one
-# question per page, first task + timer + Done, home ring, guests, rooms
-# locked/rewarded entry, family, full settings, Arabic RTL, paywall prices,
-# banner above bottom nav, ad logs. Fails on FATAL or missing core screens.
+# Release-build emulator proof (Arabic): clean install, launcher icon,
+# onboarding, first task with Latin digits and unclipped Done/Skip/Later,
+# banner fully above the slim bottom bar, native ad labelled in the rooms
+# list, family add/edit/delete/swap turn, paywall then discount offer on
+# close, settings WhatsApp button with no phone number shown, app-open on
+# warm resume, ad load logs. Fails on FATAL, eastern Arabic digits on
+# screen, clipped task buttons, missing discount page or visible phone.
 set -uo pipefail
 pkg=com.roidnet.home.cleaning.rotation
 out=build/release-emulator
@@ -29,115 +32,231 @@ for node in root.iter('node'):
         break
 PY
 }
+has_node() { [ -n "$(find_node "$1")" ]; }
 wait_node() {
-  local pattern="$1" limit="${2:-90}" t=0 coords
+  local pattern="$1" limit="${2:-90}" t=0
   while [ "$t" -lt "$limit" ]; do
-    coords=$(find_node "$pattern")
-    if [ -n "$coords" ]; then echo "'$pattern' on screen after ${t}s"; return 0; fi
+    if has_node "$pattern"; then echo "'$pattern' on screen after ${t}s"; return 0; fi
     sleep 3; t=$((t+3))
   done
   echo "'$pattern' never appeared"; return 1
 }
-tapw() {
-  local pattern="$1" fx="${2:-0.5}" fy="${3:-0.5}" wait="${4:-3}" coords
+tap_exact() {
+  local pattern="$1" wait="${2:-3}" coords
   coords=$(find_node "$pattern")
-  if [ -n "$coords" ]; then echo "tap '$pattern' at $coords"; adb shell input tap $coords || true; sleep "$wait"; return 0; fi
-  local size w h x y
-  size=$(adb shell wm size | tr -d '\r' | awk -F'[: ]+' '{print $NF}')
-  w=${size%x*}; h=${size#*x}
-  x=$(python3 -c "print(int($w*$fx))"); y=$(python3 -c "print(int($h*$fy))")
-  echo "no node for '$pattern', tapping $x,$y"; adb shell input tap "$x" "$y" || true; sleep "$wait"
+  if [ -z "$coords" ]; then echo "TAP MISS '$pattern'"; return 1; fi
+  echo "tap '$pattern' at $coords"; adb shell input tap $coords || true; sleep "$wait"
+}
+tap_maybe() { tap_exact "$1" "${2:-3}" || true; }
+save_dump() { dump_ui; cp /tmp/ui.xml "$out/$1.xml" 2>/dev/null || true; }
+assert_no_eastern() {
+  dump_ui
+  if python3 -c "
+import re,sys
+t=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+sys.exit(1 if re.search('[\u0660-\u0669\u06f0-\u06f9]',t) else 0)"; then
+    echo "no eastern Arabic digits on screen ($1)"
+  else
+    echo "EASTERN ARABIC DIGITS ON SCREEN ($1)"; fail=1
+  fi
+}
+assert_no_phone() {
+  dump_ui
+  if grep -qE '\+90|\+963|905510185488|963933025098' /tmp/ui.xml; then
+    echo "PHONE NUMBER VISIBLE ON SCREEN ($1)"; fail=1
+  else
+    echo "no phone number visible ($1)"
+  fi
+}
+wait_log() {
+  local pattern="$1" limit="${2:-90}" t=0
+  while [ "$t" -lt "$limit" ]; do
+    if adb logcat -d 2>/dev/null | grep -q "$pattern"; then
+      echo "log '$pattern' after ${t}s"; return 0
+    fi
+    sleep 3; t=$((t+3))
+  done
+  echo "log '$pattern' never appeared"; return 1
 }
 echo "waiting for device"; adb wait-for-device
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$s" 0 || true
 done
 adb shell wm size || true
-adb shell settings put global hide_error_dialogs 1 || true
 echo "clean install release APK"
 adb uninstall "$pkg" >/dev/null 2>&1 || true
 adb install build/app/outputs/flutter-apk/app-release.apk || exit 1
+adb shell cmd locale set-app-locales "$pkg" --locales ar >/dev/null 2>&1 || true
 adb logcat -c || true
+adb shell input keyevent 3; sleep 2
+adb shell input swipe 540 1800 540 600 300; sleep 3
+shot 00-launcher-drawer
+save_dump 00-launcher-drawer
+back 2
 echo "cold launch"
 adb shell am start -W -n "$pkg/com.roidnet.home_cleaning_rotation.MainActivity"
 sleep 10
-# UMP consent may appear first; accept/continue if present.
-tapw '^(Consent|Agree|Accept|Continue|Got it)$' 0.5 0.85 3 || true
-# Onboarding step 1: rooms (EN or AR depending on device locale; force EN text
-# search with Arabic fallback).
-wait_node 'Which rooms do you have|ما هي غرف بيتك' 90 || echo "onboarding node missed (uiautomator flake)"
-sleep 2; shot 01-onboarding-rooms
-tapw '^Next$|^التالي$' 0.5 0.842 3
-wait_node 'How many minutes a day|كم دقيقة باليوم' 30 || fail=1
-shot 02-onboarding-minutes
-tapw '15 min|١٥ د' 0.5 0.45 2
-tapw '^Next$|^التالي$' 0.5 0.842 3
-wait_node 'Who helps you|مين يساعدك' 30 || fail=1
-shot 03-onboarding-family
-tapw '^Skip$|^تخطي$' 0.5 0.85 3
-wait_node 'When should we remind you|متى نذكّرك' 30 || fail=1
-shot 04-onboarding-reminder
-tapw '^Skip$|^تخطي$' 0.5 0.85 4
-# First task straight after onboarding, no paywall before first value.
-wait_node 'Done|تم' 60 || echo "first-task node missed (uiautomator flake); screenshots decide"
-shot 05-first-task-timer
-tapw '^Done$|^تم$' 0.5 0.85 4
-wait_node 'Great job|أحسنت' 30 || echo "celebration not found"
-shot 06-celebration
-# Paywall may appear once after first value; capture then continue free.
-sleep 3; shot 07-after-first-value
-tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.84 3 || true
-# Closing the first paywall shows the discount offer; capture and close it.
-sleep 2; shot 07b-discount-paywall
-tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.84 3 || true
-tapw 'Finish for today|أنهِ لليوم' 0.5 0.7 4 || true
-# Interstitial may show after session; close it if present.
-sleep 3; shot 08-after-session
-# Interstitial may be showing after the session; close it and retry.
-back 3
-if ! wait_node 'Your home is|بيتك نظيف|Start — one task|ابدأ' 20; then
-  back 3
-  wait_node 'Your home is|بيتك نظيف|Start — one task|ابدأ' 60 || { echo "HOME NOT REACHED"; fail=1; }
+tap_maybe '^(Consent|Agree|Accept|Continue|Got it)$' 3
+if ! wait_node 'ما هي غرف بيتك|Which rooms do you have' 90; then
+  echo "ONBOARDING NOT REACHED"; fail=1
 fi
-sleep 4; shot 09-home-banner-above-nav
-# Guests flow.
-tapw 'Guests are coming|ضيوف جايين' 0.5 0.75 4
-wait_node 'When are they coming|متى جايين' 30 || echo "guest page not reached"
-shot 10-guests
-back 2
-# Rooms tab: dirtiness bars + locked/rewarded.
-tapw '^Rooms$|^الغرف$' 0.37 0.95 4
-wait_node 'Your rooms|غرف بيتك' 30 || echo "rooms not reached"
-shot 11-rooms
+sleep 2; shot 01-onboarding-rooms; assert_no_eastern onboarding
+tap_exact '^التالي$|^Next$' 3 || fail=1
+wait_node 'كم دقيقة باليوم|How many minutes' 30 || fail=1
+shot 02-onboarding-minutes
+tap_maybe '^15 د$|^15 min$' 2
+tap_exact '^التالي$|^Next$' 3 || fail=1
+wait_node 'مين يساعدك|Who helps you' 30 || fail=1
+shot 03-onboarding-family
+tap_exact '^تخطي$|^Skip$' 3 || fail=1
+wait_node 'متى نذكّرك|When should we remind' 30 || fail=1
+shot 04-onboarding-reminder
+assert_no_eastern reminder
+tap_exact '^تخطي$|^Skip$' 4 || fail=1
+if ! wait_node '^تم$|^Done$' 60; then echo "FIRST TASK NOT REACHED"; fail=1; fi
+wait_log 'AdsInit: banner loaded' 60 || echo "banner not loaded yet (no-fill?)"
+sleep 2; shot 05-first-task-arabic; save_dump 05-first-task-arabic
+assert_no_eastern task
+assert_no_phone task
+python3 - <<'PY' || fail=1
+import re, subprocess, sys, xml.etree.ElementTree as ET
+size = subprocess.check_output(['adb','shell','wm','size']).decode()
+h = int(re.search(r'(\d+)x(\d+)', size).group(2))
+root = ET.parse('/tmp/ui.xml').getroot()
+texts = {}
+for node in root.iter('node'):
+    text = (node.get('text') or '').strip()
+    m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+    if text and m:
+        texts[text] = tuple(int(x) for x in m.groups())
+print('task screen texts:', sorted(texts)[:40])
+latin = [t for t in texts if re.search(r'[0-9]+\s*(دقائق|دقيقة|min)', t)]
+print('latin-digit task line:', latin)
+if not latin:
+    print('NO LATIN-DIGIT TASK LINE'); sys.exit(1)
+for label in ['تم', 'تخطي', 'لاحقًا', 'Done', 'Skip', 'Later']:
+    if label in texts:
+        bottom = texts[label][3]
+        print(label, 'bounds', texts[label], 'screen height', h)
+        if bottom > h:
+            print('CLIPPED BUTTON', label); sys.exit(1)
+for needed in [('تم', 'Done'), ('تخطي', 'Skip'), ('لاحقًا', 'Later')]:
+    if not any(n in texts for n in needed):
+        print('MISSING BUTTON', needed); sys.exit(1)
+print('task buttons fully on screen, Latin digits confirmed')
+PY
+tap_exact '^تم$|^Done$' 4 || fail=1
+wait_node 'أحسنت|Great job' 30 || echo "celebration not found"
+shot 06-celebration
+sleep 4; shot 07-after-first-value
+if has_node '^تابع مجاناً$|^تابع مجانًا$|^Continue for free$'; then
+  shot 07-paywall
+  tap_exact '^تابع مجاناً$|^تابع مجانًا$|^Continue for free$' 4 || fail=1
+  if wait_node 'لحظة — سعر أقل|Wait — a lower price' 20; then
+    shot 08-discount-offer; assert_no_eastern discount
+    tap_exact '^تابع مجاناً$|^تابع مجانًا$|^Continue for free$' 3 || fail=1
+  else
+    echo "DISCOUNT OFFER MISSING AFTER FIRST PAYWALL"; fail=1
+  fi
+else
+  echo "intro paywall not shown (store prices unavailable on emulator)"
+fi
+tap_maybe '^أنهِ لليوم$|^Finish for today$' 5
+sleep 3; shot 09-after-session
+if ! has_node 'بيتك نظيف|Your home is|ابدأ — مهمة واحدة|Start — one task'; then
+  back 3
+fi
+wait_node 'بيتك نظيف|Your home is' 60 || { echo "HOME NOT REACHED"; fail=1; }
+sleep 3; shot 10-home-banner-above-nav; assert_no_eastern home
+adb shell input swipe 540 1700 540 800 300; sleep 2
+shot 11-home-rewarded-entry
+tap_exact '^الغرف$|^Rooms$' 4 || fail=1
+wait_node 'غرف بيتك|Your rooms' 30 || fail=1
+shot 12-rooms
 adb shell input swipe 540 1800 540 700 400; sleep 2
-shot 12-rooms-locked-rewarded
-# Family tab.
-tapw '^Family$|^العائلة$' 0.62 0.95 4
-wait_node "This week|سباق هذا الأسبوع|Family|العائلة" 30 || echo "family not reached"
-shot 13-family
-# Settings tab: full standard settings.
-tapw '^Settings$|^الإعدادات$' 0.87 0.95 4
-wait_node '^Settings$|^الإعدادات$' 30 || echo "settings not reached"
-shot 14-settings
-tapw 'Upgrade to Pro|الترقية إلى Pro' 0.5 0.45 5 || true
-shot 14b-paywall
+adb shell input swipe 540 1800 540 700 400; sleep 2
+wait_log 'AdsInit: native loaded' 60 || echo "native not loaded (no-fill?)"
+shot 13-rooms-native-ad; save_dump 13-rooms-native-ad
+if has_node '^إعلان$|^Ad$'; then echo "native ad label visible"; else echo "native label not in dump (ad may be below fold)"; fi
+# Family: explanation, add two names, today's turn, swap, edit, delete.
+tap_exact '^العائلة$|^Family$' 4 || fail=1
+sleep 2; shot 14-family-intro; assert_no_eastern family
+wait_node 'أضف أسماء العائلة|Add your family names' 20 || { echo "FAMILY INTRO MISSING"; fail=1; }
+add_member() {
+  tap_exact '^أضف فردًا من العائلة$|^Add a family member$' 3 || return 1
+  adb shell input text "$1"; sleep 1
+  shot "14-family-add-$1"
+  tap_exact '^أضف فردًا من العائلة$|^Add a family member$' 3 || return 1
+}
+adb shell input swipe 540 1700 540 700 300; sleep 1
+add_member Sara || fail=1
+add_member Omar || fail=1
+adb shell input swipe 540 700 540 1700 300; sleep 2
+shot 15-family-turn
+wait_node 'دور اليوم:|Today' 20 || { echo "TODAY TURN MISSING"; fail=1; }
+tap_maybe '^بدّل الدور$|^Swap turn$' 3
+shot 16-family-turn-swapped
+adb shell input swipe 540 1700 540 700 300; sleep 1
+adb shell input swipe 540 1700 540 700 300; sleep 2
+shot 17-family-members
+wait_node '^تعديل$|^Edit$' 20 || { echo "EDIT BUTTON MISSING"; fail=1; }
+wait_node '^حذف$|^Delete$' 20 || { echo "DELETE BUTTON MISSING"; fail=1; }
+# Edit first member Sara -> Mona.
+tap_exact '^تعديل$|^Edit$' 3 || fail=1
+adb shell input keyevent 123; sleep 1
+for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done
+adb shell input text Mona; sleep 1
+shot 18-family-edit
+tap_exact '^حفظ الاسم$|^Save name$' 3 || fail=1
+wait_node '^Mona$' 20 || { echo "EDITED NAME NOT SHOWN"; fail=1; }
+shot 19-family-edited
+# Delete a member with confirmation.
+tap_exact '^حذف$|^Delete$' 3 || fail=1
+wait_node 'حذف .*؟|Delete .*?' 20 || { echo "DELETE CONFIRM MISSING"; fail=1; }
+shot 20-family-delete-confirm
+tap_exact '^حذف$|^Delete$' 3 || fail=1
+shot 21-family-after-delete
+assert_no_eastern family-after
+# Settings + paywall/discount + WhatsApp card.
+tap_exact '^الإعدادات$|^Settings$' 4 || fail=1
+wait_node '^الإعدادات$|^Settings$' 30 || fail=1
+shot 22-settings-arabic; assert_no_eastern settings; assert_no_phone settings
+if tap_exact 'الترقية إلى Pro|Upgrade to Pro' 5; then
+  shot 23-paywall
+  assert_no_eastern paywall; assert_no_phone paywall
+  tap_exact '^تابع مجاناً$|^تابع مجانًا$|^Continue for free$' 4 || fail=1
+  if wait_node 'لحظة — سعر أقل|Wait — a lower price' 20; then
+    shot 24-discount-offer; save_dump 24-discount-offer
+    assert_no_eastern discount; assert_no_phone discount
+    tap_exact '^تابع مجاناً$|^تابع مجانًا$|^Continue for free$' 3 || fail=1
+  else
+    echo "DISCOUNT OFFER MISSING FROM SETTINGS PAYWALL"; fail=1
+  fi
+else
+  echo "settings upgrade entry not found"; fail=1
+fi
+adb shell input swipe 540 1800 540 600 400; sleep 1
+adb shell input swipe 540 1800 540 600 400; sleep 2
+shot 25-settings-whatsapp; save_dump 25-settings-whatsapp
+assert_no_phone whatsapp-card
+if has_node '^واتساب$|^WhatsApp$'; then echo "WhatsApp button visible, no number"; else echo "WhatsApp button not in dump"; fail=1; fi
+# App-open on warm resume (background > 30s, capped in code).
+adb shell input keyevent 3; sleep 35
+adb shell am start -n "$pkg/com.roidnet.home_cleaning_rotation.MainActivity" >/dev/null 2>&1 || true
+sleep 6; shot 26-appopen-resume
 back 2
-adb shell input swipe 540 1800 540 600 400; sleep 2
-shot 15-settings-scrolled
-adb shell input swipe 540 1800 540 600 400; sleep 2
-shot 16-settings-developer
-# Arabic RTL: switch language (scroll back to top first).
-adb shell input swipe 540 600 540 1800 400; sleep 1
-adb shell input swipe 540 600 540 1800 400; sleep 2
-tapw 'العربية' 0.3 0.3 4 || true
-shot 17-settings-arabic-rtl
-tapw 'الرئيسية' 0.12 0.95 4 || true
-shot 18-home-arabic-rtl
 adb logcat -d > "$out/logcat.txt" || true
 echo "--- ad log lines ---"
-grep -E 'AdsInit:' "$out/logcat.txt" | head -60 || true
-grep -E 'AdsInit: (banner|rewarded|interstitial|appopen) (loaded|shown)' "$out/logcat.txt" > "$out/ads-loaded-shown.txt" || true
+grep -E 'AdsInit:' "$out/logcat.txt" | head -80 || true
+grep -E 'AdsInit: (banner|native|rewarded|interstitial|appopen) (loaded|shown)' "$out/logcat.txt" > "$out/ads-loaded-shown.txt" || true
 cat "$out/ads-loaded-shown.txt" || true
+for kind in banner native rewarded interstitial appopen; do
+  if grep -q "AdsInit: $kind loaded" "$out/logcat.txt"; then
+    echo "$kind loaded: yes"
+  else
+    echo "$kind loaded: NO"; fail=1
+  fi
+done
 if grep -A5 'FATAL EXCEPTION' "$out/logcat.txt" | grep -q "$pkg"; then
   echo "FATAL crash for $pkg"; fail=1
 fi
