@@ -232,7 +232,19 @@ class PurchaseIntro {
       // If the one-time state cannot be saved, don't interrupt a free flow.
       return;
     }
-    if (context.mounted) await _openOffer(context, offers() ?? [offer]);
+    if (!context.mounted) return;
+    final all = offers() ?? [offer];
+    await _openOffer(context, all);
+    // Muhammad's paywall rule (all apps): closing the first paywall
+    // immediately shows the discount offer with the real discount
+    // products/prices; closing that goes home.
+    if (!context.mounted || proActive()) return;
+    final discounts = all
+        .where((o) => o.id.contains('discount'))
+        .toList(growable: false);
+    if (discounts.isNotEmpty) {
+      await _openOffer(context, discounts);
+    }
   }
 }
 
