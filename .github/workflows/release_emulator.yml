@@ -47,17 +47,23 @@ jobs:
           "$aapt2" dump badging "$apk" | grep -E "package:|application-label:|launchable-activity:" || true
           "$aapt2" dump badging "$apk" | grep -q "versionName='1.1.1'" || { echo "::error::versionName is not 1.1.1"; exit 1; }
           "$aapt2" dump badging "$apk" | grep -q "versionCode='5'" || { echo "::error::versionCode is not 5"; exit 1; }
+          "$aapt2" dump badging "$apk" > /tmp/badging.txt
+          cat /tmp/badging.txt
           python3 - <<'PYEOF'
-          import hashlib, zipfile
+          import hashlib, re, zipfile
           apk = 'build/app/outputs/flutter-apk/app-release.apk'
+          badging = open('/tmp/badging.txt').read()
+          # Resource shrinking renames ic_launcher to an obfuscated res
+          # path in release builds; the badging icon= entry is the truth.
+          m = re.search(r"application: label='[^']*' icon='([^']+)'", badging)
+          assert m, 'no application icon in APK badging'
+          icon = m.group(1)
           z = zipfile.ZipFile(apk)
-          icons = [n for n in z.namelist() if 'ic_launcher' in n]
-          print('icon entries in APK:', icons)
-          assert icons, 'no launcher icon inside APK'
-          for name in icons:
-              data = z.read(name)
-              print(name, len(data), hashlib.sha256(data).hexdigest()[:16])
-              assert len(data) > 500, f'icon {name} suspiciously small'
+          print('launcher icon entry in APK:', icon)
+          assert icon in z.namelist(), f'icon {icon} missing from APK'
+          data = z.read(icon)
+          print(icon, len(data), hashlib.sha256(data).hexdigest()[:16])
+          assert len(data) > 500, 'launcher icon suspiciously small'
           PYEOF
       - name: Enable KVM
         run: |
