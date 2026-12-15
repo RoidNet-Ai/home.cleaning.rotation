@@ -84,6 +84,22 @@ for loc in getall(f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalization
             shot_problems.append(f'{locale}: {need} set missing')
 print('SCREENSHOT_PROBLEMS', shot_problems if shot_problems else 'none')
 
+# Export compliance: no non-exempt encryption (ITSAppUsesNonExemptEncryption
+# is false in Info.plist, but the build record still needs the attribute).
+st, bd = call('GET', f"/v1/appStoreVersions/{ver['id']}/build")
+bdata = bd.get('data') or {}
+if bdata.get('id'):
+    st, _ = call('PATCH', f"/v1/builds/{bdata['id']}", {'data': {
+        'type': 'builds', 'id': bdata['id'],
+        'attributes': {'usesNonExemptEncryption': False}}})
+    print('ENCRYPTION_PATCH', st)
+# App Privacy probe: what does the API expose?
+for path in (f'/v1/apps/{app}/appDataUsages',
+             '/v1/appDataUsagesCategories',
+             f'/v1/apps/{app}/appInfos'):
+    st, d = call('GET', path, **{'limit': 5})
+    print('PRIVACY_PROBE', path, st, json.dumps(d)[:800])
+
 items = [('appStoreVersion', 'appStoreVersions', ver['id'], VERSION)]
 for iap in getall(f'/v1/apps/{app}/inAppPurchasesV2'):
     pid = iap['attributes']['productId']
