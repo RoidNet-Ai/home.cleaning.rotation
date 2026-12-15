@@ -80,6 +80,18 @@ wait_log() {
   done
   echo "log '$pattern' never appeared"; return 1
 }
+banner_loaded_count() { adb logcat -d 2>/dev/null | grep -c 'AdsInit: banner loaded' || true; }
+wait_new_banner() {
+  # Wait until THIS screen's banner instance loads (count grows), so the
+  # screenshot proves a visible banner, not an earlier screen's load.
+  local before="$1" limit="${2:-120}" t=0 now
+  while [ "$t" -lt "$limit" ]; do
+    now=$(banner_loaded_count)
+    if [ "$now" -gt "$before" ]; then echo "banner loaded on this screen after ${t}s"; return 0; fi
+    sleep 3; t=$((t+3))
+  done
+  echo "banner no-fill on this screen within ${limit}s (collapsed, no empty frame)"; return 1
+}
 echo "waiting for device"; adb wait-for-device
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$s" 0 || true
@@ -115,8 +127,9 @@ wait_node 'متى نذكّرك|When should we remind' 30 || fail=1
 shot 04-onboarding-reminder
 assert_no_eastern reminder
 tap_exact '^تخطي$|^Skip$' 4 || fail=1
+banner_before_task=$(banner_loaded_count)
 if ! wait_node '^تم$|^Done$' 60; then echo "FIRST TASK NOT REACHED"; fail=1; fi
-wait_log 'AdsInit: banner loaded' 60 || echo "banner not loaded yet (no-fill?)"
+wait_new_banner "$banner_before_task" 120 || true
 sleep 2; shot 05-first-task-arabic; save_dump 05-first-task-arabic
 assert_no_eastern task
 assert_no_phone task
@@ -168,8 +181,10 @@ sleep 3; shot 09-after-session
 if ! has_node 'بيتك نظيف|Your home is|ابدأ — مهمة واحدة|Start — one task'; then
   back 3
 fi
+banner_before_home=$(banner_loaded_count)
 wait_node 'بيتك نظيف|Your home is' 60 || { echo "HOME NOT REACHED"; fail=1; }
-sleep 3; shot 10-home-banner-above-nav; assert_no_eastern home
+wait_new_banner "$banner_before_home" 150 || true
+sleep 2; shot 10-home-banner-above-nav; assert_no_eastern home
 adb shell input swipe 540 1700 540 800 300; sleep 2
 shot 11-home-rewarded-entry
 tap_exact '^الغرف(\n|$)|^Rooms(\n|$)' 4 || fail=1
