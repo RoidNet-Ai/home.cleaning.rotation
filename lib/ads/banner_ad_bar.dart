@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,11 +8,10 @@ import '../upgrade/pro_store.dart';
 import 'ad_config.dart';
 import 'ads_init.dart';
 
-/// The app's banner, at the bottom of the main screen.
-///
-/// It collapses to nothing until an ad has actually loaded, so a build with
-/// ads off, no consent, no fill or no network leaves no empty box behind. Only
-/// the Banner placement is used.
+/// Adaptive banner that sits directly ABOVE the bottom navigation bar.
+/// Collapses to zero height until an ad actually loads (no blank box),
+/// retries with exponential backoff 2s -> 64s on no-fill, and disappears
+/// entirely for Pro.
 class BannerAdBar extends StatefulWidget {
   const BannerAdBar({super.key});
 
@@ -21,71 +22,113 @@ class BannerAdBar extends StatefulWidget {
 class _BannerAdBarState extends State<BannerAdBar> {
   BannerAd? _ad;
   bool _loaded = false;
-  bool _requested = false;
+  bool _loading = false;
+  int _retrySeconds = 2;
+  Timer? _retryTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    ProStore.instance.addListener(_onProChanged);
+    _start();
+  }
+
+  void _onProChanged() {
+    if (!mounted) return;
+    if (ProStore.instance.pro) {
+      _retryTimer?.cancel();
+      _ad?.dispose();
+      setState(() {
+        _ad = null;
+        _loaded = false;
+      });
+    } else {
+      _start();
+    }
+  }
+
+  Future<void> _start() async {
+    if (_loading || _loaded || kIsWeb || ProStore.instance.pro) return;
+    if (!await AdsInit.whenReady()) return;
+    if (!mounted || ProStore.instance.pro) return;
+    await _load();
+  }
 
   Future<void> _load() async {
-    if (_requested || !mounted || kIsWeb) return;
-    _requested = true;
+    if (_loading || !mounted) return;
+    _loading = true;
+    AdSize size = AdSize.banner;
     try {
-      // A fixed 320x50 banner, not an anchored adaptive one. The adaptive size
-      // comes from a platform call made before the request, and a device run that
-      // drew no ad also logged nothing at all after ready: exactly what a call
-      // that hangs or throws there looks like from the outside. A fixed size has
-      // nothing to hang on.
-      const chosen = AdSize.banner;
-      final ad = BannerAd(
-        adUnitId: AdConfig.bannerUnitId,
-        size: chosen,
-        request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
-        listener: BannerAdListener(
-          onAdLoaded: (_) {
-            debugPrint(
-              '${AdsInit.logTag}: banner loaded ${_ad?.size.width}x${_ad?.size.height}',
-            );
-            if (mounted) setState(() => _loaded = true);
-          },
-          onAdFailedToLoad: (ad, error) {
-            debugPrint(
-              '${AdsInit.logTag}: banner ${error.code} ${error.message}',
-            );
-            ad.dispose();
-          },
-        ),
-      );
-      _ad = ad;
-      debugPrint(
-        '${AdsInit.logTag}: banner requesting ${AdConfig.bannerUnitId}',
-      );
+      final width = MediaQuery.sizeOf(context).width.truncate();
+      final adaptive = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+        width,
+      ).timeout(const Duration(seconds: 5));
+      if (adaptive != null) size = adaptive;
+    } catch (e) {
+      debugPrint('${AdsInit.logTag}: banner adaptive size failed $e');
+    }
+    if (!mounted) {
+      _loading = false;
+      return;
+    }
+    final ad = BannerAd(
+      adUnitId: AdConfig.bannerUnitId,
+      size: size,
+      request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          _loading = false;
+          _retrySeconds = 2;
+          debugPrint(
+            '${AdsInit.logTag}: banner loaded ${ad.size.width}x${ad.size.height} '
+            '${ad.responseInfo?.loadedAdapterResponseInfo?.adSourceName}',
+          );
+          if (mounted) setState(() => _loaded = true);
+        },
+        onAdFailedToLoad: (ad, error) {
+          _loading = false;
+          debugPrint(
+            '${AdsInit.logTag}: banner failed ${error.code} ${error.message} retry=${_retrySeconds}s',
+          );
+          ad.dispose();
+          if (identical(_ad, ad)) _ad = null;
+          if (mounted) setState(() => _loaded = false);
+          final wait = _retrySeconds;
+          _retrySeconds = wait >= 64 ? 64 : wait * 2;
+          _retryTimer?.cancel();
+          _retryTimer = Timer(Duration(seconds: wait), () {
+            if (mounted && !ProStore.instance.pro) _load();
+          });
+        },
+      ),
+    );
+    _ad = ad;
+    debugPrint('${AdsInit.logTag}: banner requesting ${AdConfig.bannerUnitId}');
+    try {
       await ad.load();
     } catch (e) {
+      _loading = false;
       debugPrint('${AdsInit.logTag}: banner load threw $e');
     }
   }
 
   @override
   void dispose() {
+    ProStore.instance.removeListener(_onProChanged);
+    _retryTimer?.cancel();
     _ad?.dispose();
     super.dispose();
   }
 
   @override
-  void initState() {
-    super.initState();
-    // Awaited, not listened for: the device run showed the flag going true
-    // while the banner sat at nothing, so the banner waits on a Future.
-    AdsInit.whenReady().then((_) {
-      if (mounted) _load();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // Pro removes ads.
     if (ProStore.instance.pro) return const SizedBox.shrink();
     final ad = _ad;
     if (!_loaded || ad == null) return const SizedBox.shrink();
-    return SafeArea(
-      top: false,
+    return Container(
+      alignment: Alignment.center,
+      width: double.infinity,
+      height: ad.size.height.toDouble(),
       child: SizedBox(
         width: ad.size.width.toDouble(),
         height: ad.size.height.toDouble(),

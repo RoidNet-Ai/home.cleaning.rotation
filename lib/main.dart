@@ -1,77 +1,64 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:in_app_review/in_app_review.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import 'app_config.dart';
-import 'l10n/app_localizations.dart';
-import 'rotation.dart';
-import 'ui_shared.dart';
-import 'iap_config.dart';
-import 'pro.dart';
-import 'upgrade/pro_store.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
+import 'ads/fullscreen_ads.dart';
+import 'app_config.dart';
+import 'iap_config.dart';
+import 'l10n/app_localizations.dart';
+import 'pro.dart';
+import 'rotation.dart';
+import 'services/reminder.dart';
+import 'ui_shared.dart';
+import 'upgrade/pro_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Capture builds only: the store set is photographed on a device in the
-  // language of the listing it goes into, and a frame may not open on a
-  // brand-new install. This writes the same preferences a reader would have
-  // after a few ordinary weeks. Every other build starts empty.
   if (const bool.fromEnvironment('CAPTURE_MODE')) await _seedCapture();
-  // Consent and the ads SDK run beside the first frame, never in front of it.
-  // start() does not throw: a build that cannot initialise ads runs with them
-  // off instead of taking the app down.
-  unawaited(AdsInit.start());
-  // Read the store beside the first frame: a slow or missing store never holds
-  // the app back, and the free rotation keeps working without one.
+  unawaited(AdsInit.start().then((_) => FullScreenAds.preloadAll()));
   unawaited(ProStore.instance.start());
+  unawaited(Reminder.init());
   runApp(const ProviderScope(child: CleaningApp()));
 }
 
-/// The state the store screenshots are taken in: a home that has been cleaned
-/// for a week or two, and the language of the listing. Only reachable from a
-/// build that passes --dart-define=CAPTURE_MODE=true.
 Future<void> _seedCapture() async {
   const locale = String.fromEnvironment('CAPTURE_LOCALE', defaultValue: 'en');
   final prefs = SharedPreferencesAsync();
   await prefs.setString(AppConfig.localeKey, locale == 'ar' ? 'ar' : 'en');
   await prefs.setString(AppConfig.appearanceKey, 'light');
   if (await prefs.getString(RotationStore.storageKey) != null) return;
-  final rooms = readRooms(
-    await rootBundle.loadString('assets/checklists.json'),
-  );
+  final rooms = readRooms(await rootBundle.loadString('assets/checklists.json'));
   final today = dayNumber(DateTime.now());
   final last = <String, int>{};
   for (final room in rooms.where((r) => r.routine)) {
     for (final (i, chore) in room.tasks.indexed) {
-      // Spread over the last ten days, so some chores are done today, some are
-      // a few days old and some have come due: the list reads like a week of
-      // ordinary cleaning, not like a test fixture.
       last[chore.id] = today - ((i * 2) % 10);
-    }
-  }
-  // One checklist under way, so the packs page shows progress and a last date
-  // instead of a column of zeroes.
-  final packs = <String, Set<String>>{};
-  final packLast = <String, int>{};
-  final pack = rooms.where((r) => !r.routine).firstOrNull;
-  if (pack != null) {
-    final done = pack.tasks.take(pack.tasks.length ~/ 2).toList();
-    packs[pack.id] = {for (final task in done) task.id};
-    for (final (i, task) in done.indexed) {
-      packLast[task.id] = today - (i + 1);
     }
   }
   await prefs.setString(
     RotationStore.storageKey,
-    RotationData(last: last, packs: packs, packLast: packLast).encode(),
+    RotationData(
+      last: last,
+      onboarded: true,
+      dailyMinutes: 15,
+      members: const ['Sara', 'Omar'],
+      streak: 6,
+      lastActiveDay: today,
+      log: [
+        Completion(today, 'Sara', 24, 'kitchen.1'),
+        Completion(today - 1, 'Omar', 18, 'bath.1'),
+      ],
+    ).encode(),
   );
 }
 
@@ -81,63 +68,41 @@ class CleaningApp extends ConsumerStatefulWidget {
   ConsumerState<CleaningApp> createState() => _AppState();
 }
 
-class _AppState extends ConsumerState<CleaningApp> {
+class _AppState extends ConsumerState<CleaningApp>
+    with WidgetsBindingObserver {
   late final GoRouter router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const Home()),
-      GoRoute(
-        path: '/choose/:minutes',
-        builder: (_, s) => CleaningChoice(
-          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
-        ),
-      ),
-
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
-      GoRoute(
-        path: '/privacy',
-        builder: (_, _) => const PolicyPage(terms: false),
-      ),
+      GoRoute(path: '/', builder: (_, _) => const Shell()),
+      GoRoute(path: '/settings', builder: (_, _) => const Shell(tab: 3)),
+      GoRoute(path: '/privacy', builder: (_, _) => const PolicyPage(terms: false)),
       GoRoute(path: '/terms', builder: (_, _) => const PolicyPage(terms: true)),
-      GoRoute(path: '/rooms', builder: (_, _) => const RoomsPage()),
-      GoRoute(path: '/due', builder: (_, _) => const DuePage()),
-      GoRoute(
-        path: '/packs/:minutes',
-        builder: (_, s) => PacksPage(
-          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
-        ),
-      ),
-      GoRoute(
-        path: '/pack/:id/:minutes',
-        builder: (_, s) => PackPage(
-          id: s.pathParameters['id']!,
-          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
-        ),
-      ),
-      GoRoute(
-        path: '/plan/:minutes',
-        builder: (_, s) => PlanPage(
-          minutes: int.tryParse(s.pathParameters['minutes']!) ?? 10,
-          pack: s.uri.queryParameters['pack'],
-        ),
-      ),
-      GoRoute(
-        path: '/finish',
-        builder: (_, s) =>
-            DonePage(isPack: s.uri.queryParameters['pack'] == 'yes'),
-      ),
     ],
   );
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(languageProvider.notifier).restore();
-      if (mounted) ref.read(appearanceProvider.notifier).restore();
+      if (!mounted) return;
+      ref.read(languageProvider.notifier).restore();
+      ref.read(appearanceProvider.notifier).restore();
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) FullScreenAds.onPaused();
+    if (state == AppLifecycleState.resumed) {
+      final onboarded =
+          ref.read(rotationProvider).asData?.value.onboarded ?? false;
+      unawaited(FullScreenAds.onResumed(onboardingDone: onboarded));
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     router.dispose();
     super.dispose();
   }
@@ -148,14 +113,8 @@ class _AppState extends ConsumerState<CleaningApp> {
     locale: Locale(ref.watch(languageProvider)),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    theme: buildTheme(
-      Brightness.light,
-      arabic: ref.watch(languageProvider) == 'ar',
-    ),
-    darkTheme: buildTheme(
-      Brightness.dark,
-      arabic: ref.watch(languageProvider) == 'ar',
-    ),
+    theme: buildTheme(Brightness.light, arabic: ref.watch(languageProvider) == 'ar'),
+    darkTheme: buildTheme(Brightness.dark, arabic: ref.watch(languageProvider) == 'ar'),
     themeMode: switch (ref.watch(appearanceProvider)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -165,8 +124,8 @@ class _AppState extends ConsumerState<CleaningApp> {
   );
 }
 
-const budgets = [10, 20, 40];
 bool arabic(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
+
 IconData roomIcon(String name) => switch (name) {
   'kitchen' => Icons.soup_kitchen_outlined,
   'bath' => Icons.bathtub_outlined,
@@ -183,1051 +142,1774 @@ IconData roomIcon(String name) => switch (name) {
   _ => Icons.home_outlined,
 };
 
-class BudgetButtons extends StatelessWidget {
-  const BudgetButtons({super.key});
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 9,
-    runSpacing: 9,
-    children: [
-      for (final (i, min) in budgets.indexed)
-        SizedBox(
-          width: 99,
-          child: i == 0
-              ? FilledButton(
-                  onPressed: () => context.push('/choose/$min'),
-                  child: Text(minutesLabel(context, min)),
-                )
-              : OutlinedButton(
-                  onPressed: () => context.push('/choose/$min'),
-                  child: Text(minutesLabel(context, min)),
-                ),
+/// Confirm-then-watch rewarded flow with explicit loading/failure states.
+/// Returns true only when the reward was earned and the zone unlocked.
+Future<bool> watchRewardedFor(
+  BuildContext context,
+  WidgetRef ref,
+  String zoneId,
+) async {
+  final l = context.l;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(ctx.l.rewardedConfirmTitle),
+      content: Text(ctx.l.rewardedConfirmBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(ctx.l.cancel),
         ),
-    ],
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(ctx.l.watchNow),
+        ),
+      ],
+    ),
   );
-}
-
-class Home extends ConsumerWidget {
-  const Home({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    final rooms = ref.watch(allowedRoomsProvider);
-    final data = ref.watch(rotationProvider).asData?.value;
-    final today = ref.watch(clockProvider)();
-    final rotation = rooms.isEmpty || data == null
-        ? const <Plan>[]
-        : recommend(rooms: rooms, data: data, now: today, budget: 40);
-    final day = dayNumber(today);
-    final rotationOrder = rotation.map((plan) => plan.room).toList();
-    final visibleRooms = data == null
-        ? const <Room>[]
-        : [
-            ...rotationOrder,
-            ...rooms.where(
-              (room) =>
-                  room.routine &&
-                  !data.disabled.contains(room.id) &&
-                  !rotationOrder.contains(room),
-            ),
-          ];
-    final theme = Theme.of(context);
-    return Scaffold(
-      // Collapses to nothing until an ad has loaded, so a build with ads off,
-      // unfilled or unconfigured leaves no empty box behind.
-      bottomNavigationBar: const BannerAdBar(),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(23, 19, 23, 24),
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.home_outlined,
-                      color: theme.colorScheme.primary,
-                      size: 21,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(l.brand, style: theme.textTheme.labelLarge),
-                  ],
-                ),
-                const SizedBox(height: 23),
-                Text(
-                  l.homeEyebrow,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(l.homeTitle, style: theme.textTheme.headlineMedium),
-                const SizedBox(height: 10),
-                Text(l.homeIntro, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 16),
-                const BudgetButtons(),
-                const SizedBox(height: 30),
-                if (visibleRooms.isNotEmpty) ...[
-                  Text(l.rotationPreview, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 10),
-                  for (final room in visibleRooms)
-                    _RoomProgressRow(
-                      room: room,
-                      due: room.tasks
-                          .where((task) => isDue(data!, task, day))
-                          .length,
-                      finished: room.tasks
-                          .where((task) => data!.last[task.id] == day)
-                          .length,
-                      lastDay: roomInsight(data!, room, day).lastDay,
-                      today: day,
-                      deferred: data.deferred[room.id] == day,
-                      onDefer: () async {
-                        final store = ref.read(rotationProvider.notifier);
-                        if (data.deferred[room.id] == day) {
-                          await store.undeferRoom(room.id);
-                        } else {
-                          await store.deferRoom(room.id);
-                        }
-                      },
-                    ),
-                  const SizedBox(height: 6),
-                  // The week is a line under the list, not the point of the
-                  // screen: the morning question is which room is next.
-                  Text(
-                    '${tasksLabel(context, doneThisWeek(data!, rooms, day))} '
-                    '${l.inLastWeek(context.num(weekWindowDays))}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ] else if (data != null)
-                  Text(l.caughtUp, style: theme.textTheme.titleMedium),
-                // The done screen offers the take-back once, and a person who
-                // tapped back home has left it behind. The same take-back is
-                // here while the session can still be undone, because the
-                // wrong tap is noticed on the list, not on the screen that
-                // congratulated them.
-                if (data?.undo != null) ...[
-                  const SizedBox(height: 14),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () async {
-                        await ref
-                            .read(rotationProvider.notifier)
-                            .undoLastFinish();
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l.sessionUndone)),
-                        );
-                      },
-                      icon: const Icon(Icons.undo, size: 15),
-                      label: Text(l.undoSession),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  if (ok != true || !context.mounted) return false;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(l.adLoading), duration: const Duration(seconds: 2)),
+  );
+  final outcome = await FullScreenAds.showRewarded();
+  if (!context.mounted) return false;
+  switch (outcome) {
+    case RewardedOutcome.earned:
+      await ref.read(rewardedUnlocksProvider.notifier).unlock(zoneId);
+      return true;
+    case RewardedOutcome.dismissed:
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.rewardedDismissed)));
+      return false;
+    case RewardedOutcome.failed:
+    case RewardedOutcome.unavailable:
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.adFailed)));
+      return false;
   }
 }
 
-class _RoomProgressRow extends StatelessWidget {
-  const _RoomProgressRow({
-    required this.room,
-    required this.finished,
-    required this.due,
-    required this.lastDay,
-    required this.today,
-    required this.deferred,
-    required this.onDefer,
-  });
-  final Room room;
-  final int finished, due;
-  final int? lastDay;
-  final int today;
-  final bool deferred;
-  final VoidCallback onDefer;
+class Shell extends ConsumerStatefulWidget {
+  const Shell({super.key, this.tab = 0});
+  final int tab;
+  @override
+  ConsumerState<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends ConsumerState<Shell> {
+  late int _tab = widget.tab;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final count = finished + due;
-    return Container(
-      key: ValueKey('home-room-${room.id}'),
-      constraints: const BoxConstraints(minHeight: 80),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
+    final data = ref.watch(rotationProvider);
+    final rooms = ref.watch(catalogProvider);
+    if (data.isLoading || rooms.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (data.hasError || rooms.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(l.loadProblem, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
+    final value = data.requireValue;
+    if (!value.onboarded) {
+      return Onboarding(rooms: rooms.requireValue);
+    }
+    final pages = [
+      HomeTab(rooms: rooms.requireValue, data: value),
+      RoomsTab(rooms: rooms.requireValue, data: value),
+      FamilyTab(rooms: rooms.requireValue, data: value),
+      const SettingsTab(),
+    ];
+    return Scaffold(
+      body: IndexedStack(index: _tab, children: pages),
+      // Banner sits directly ABOVE the bottom navigation bar, never under it.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: colors.tertiaryContainer,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              roomIcon(room.icon),
-              size: 23,
-              color: colors.onTertiaryContainer,
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  room.label(arabic(context)),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  // The count says what is left; the line under it says when
-                  // the room was last touched, which is what decides whether it
-                  // is the next one to do. A deferred room says so instead.
-                  deferred
-                      ? l.deferredToday
-                      : lastDay == null
-                      ? l.neverCleaned
-                      : l.lastCleaned(
-                          context.num(today - lastDay!),
-                          today - lastDay!,
-                        ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                // The card reads as one account of the room, in the order a
-                // person asks: what happened last, what is still due, then what
-                // can be done about it. The control sits under the facts it
-                // acts on rather than between them.
-                Text(
-                  l.dueTasks(context.num(due)),
-                  style: theme.textTheme.bodySmall,
-                ),
-                // Put a room off, or bring it back: the smallest control that
-                // answers "not this one today" without lying about history.
-                // Nothing due means nothing to put off, so the control is not
-                // offered: a button that does nothing is worse than no button.
-                if (deferred || due > 0)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: onDefer,
-                      icon: Icon(
-                        deferred ? Icons.undo : Icons.snooze,
-                        size: 15,
-                      ),
-                      label: Text(deferred ? l.restoreRoom : l.deferRoom),
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: theme.textTheme.labelSmall,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 11),
-          Semantics(
-            label: l.progress(context.num(finished), context.num(count)),
-            child: ExcludeSemantics(
-              child: SizedBox.square(
-                dimension: 47,
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: 34,
-                    child: CircularProgressIndicator(
-                      value: count == 0 ? 1 : finished / count,
-                      strokeWidth: 4,
-                      backgroundColor: colors.outlineVariant,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
+          const BannerAdBar(),
+          NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home),
+                label: l.tabHome,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class CleaningChoice extends ConsumerWidget {
-  const CleaningChoice({super.key, required this.minutes});
-  final int minutes;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    final rooms = ref.watch(allowedRoomsProvider);
-    final data = ref.watch(rotationProvider).asData?.value;
-    final now = ref.watch(clockProvider)();
-    final suggested = rooms.isEmpty || data == null
-        ? null
-        : (recommend(
-            rooms: rooms,
-            data: data,
-            now: now,
-            budget: minutes,
-          ).firstOrNull);
-    return FocusPage(
-      title: l.focusQuestion,
-      eyebrow: minutesLabel(context, minutes),
-      icon: Icons.cleaning_services_outlined,
-      headerActions: [
-        IconButton(
-          tooltip: l.settings,
-          onPressed: () => context.push('/settings'),
-          icon: const Icon(Icons.settings_outlined),
-        ),
-      ],
-      children: [
-        ChoiceCard(
-          icon: Icons.repeat,
-          title: l.rotation,
-          hint: l.rotationHint,
-          onTap: () => context.push('/plan/$minutes'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceCard(
-          icon: Icons.checklist,
-          title: l.packs,
-          hint: l.packsHint,
-          onTap: () => context.push('/packs/$minutes'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceCard(
-          icon: Icons.tune,
-          title: l.yourRooms,
-          hint: l.roomsHint,
-          onTap: () => context.push('/rooms'),
-        ),
-        if (suggested != null) ...[
-          const SizedBox(height: 26),
-          Text(
-            l.suggestionNow,
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 8),
-          // The suggestion is the fastest way into a session, so it must be
-          // tappable: it used to be a plain row that did nothing.
-          InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => context.push('/plan/$minutes'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    roomIcon(suggested.room.icon),
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      suggested.room.label(context.isArabic),
-                      style: Theme.of(context).textTheme.titleMedium!
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  Text(
-                    tasksLabel(context, suggested.tasks.length),
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  forwardChevron(context),
-                ],
+              NavigationDestination(
+                icon: const Icon(Icons.meeting_room_outlined),
+                selectedIcon: const Icon(Icons.meeting_room),
+                label: l.tabRooms,
               ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-Widget withRotation(
-  WidgetRef ref,
-  BuildContext context,
-  Widget Function(List<Room>, RotationData) build,
-) {
-  final rooms = ref.watch(catalogProvider);
-  final data = ref.watch(rotationProvider);
-  final l = context.l;
-  if (rooms.hasError || data.hasError) {
-    return FocusPage(
-      title: l.loadProblem,
-      children: [
-        OutlinedButton(
-          onPressed: () {
-            ref.invalidate(catalogProvider);
-            ref.invalidate(rotationProvider);
-          },
-          child: Text(l.tryAgain),
-        ),
-      ],
-    );
-  }
-  if (!rooms.hasValue || !data.hasValue) {
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
-  }
-  return build(rooms.requireValue, data.requireValue);
-}
-
-class RoomsPage extends ConsumerStatefulWidget {
-  const RoomsPage({super.key});
-  @override
-  ConsumerState<RoomsPage> createState() => _RoomsState();
-}
-
-class _RoomsState extends ConsumerState<RoomsPage> {
-  bool saving = false;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    // A purchase changes what these rows may do, so the page follows the
-    // store rather than being rebuilt by the screen that opened the sheet.
-    animation: ProStore.instance,
-    builder: (context, _) => withRotation(ref, context, (rooms, data) {
-      final l = context.l;
-      final available = rooms.where((r) => r.routine).toList();
-      final enabled = available
-          .where((r) => !data.disabled.contains(r.id))
-          .length;
-
-      Widget roomTile(int index, Room room) {
-        // Free tier is about 35% of the rooms; the rest are Pro, or one
-        // room at a time through a rewarded ad. A locked row says how
-        // much is free and how much is locked instead of doing nothing.
-        if (!zoneUnlocked(ref, rooms, room)) {
-          return ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.lock_outline),
-            title: Text(room.label(arabic(context))),
-            subtitle: Text(
-              l.freeLocked(
-                context.num(IAPConfig.freeRooms),
-                context.num(available.length - IAPConfig.freeRooms),
+              NavigationDestination(
+                icon: const Icon(Icons.people_outline),
+                selectedIcon: const Icon(Icons.people),
+                label: l.tabFamily,
               ),
-            ),
-            trailing: Text(l.proTitle),
-            onTap: () => openProOffer(context, ref, zoneId: room.id),
-          );
-        }
-        return SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          secondary: Icon(roomIcon(room.icon)),
-          title: Text(room.label(arabic(context))),
-          value: !data.disabled.contains(room.id),
-          onChanged:
-              saving || (enabled == 1 && !data.disabled.contains(room.id))
-              ? null
-              : (v) async {
-                  setState(() => saving = true);
-                  try {
-                    await ref
-                        .read(rotationProvider.notifier)
-                        .setRoom(room.id, v);
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l.storageProblem)));
-                    }
-                  } finally {
-                    if (mounted) setState(() => saving = false);
-                  }
-                },
-        );
-      }
-
-      return FocusPage(
-        title: l.yourRooms,
-        description: l.roomsIntro,
-        icon: Icons.tune,
-        children: [
-          for (final (index, room) in available.indexed) roomTile(index, room),
-        ],
-      );
-    }),
-  );
-}
-
-class PacksPage extends ConsumerWidget {
-  const PacksPage({super.key, required this.minutes});
-  final int minutes;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => AnimatedBuilder(
-    animation: ProStore.instance,
-    builder: (context, _) => withRotation(ref, context, (rooms, data) {
-      final l = context.l;
-      final today = dayNumber(ref.watch(clockProvider)());
-      // A checklist row says how far it got and when it last moved: the same
-      // "when was this" a person asks of a saved document, asked of a
-      // checklist. A checklist nobody has ticked says only its progress,
-      // because there is no when to give.
-      int? lastTick(Room room) {
-        int? last;
-        for (final task in room.tasks) {
-          final day = data.packLast[task.id];
-          if (day != null && (last == null || day > last)) last = day;
-        }
-        return last;
-      }
-
-      return FocusPage(
-        title: l.choosePack,
-        description: l.packIntro,
-        icon: Icons.checklist,
-        children: [
-          // The guest-arrival and move-out checklists are the paid tier, so a
-          // locked row says so instead of opening a checklist nobody can use.
-          for (final room in rooms.where((r) => !r.routine))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                zoneUnlocked(ref, rooms, room)
-                    ? roomIcon(room.icon)
-                    : Icons.lock_outline,
-              ),
-              title: Text(room.label(arabic(context))),
-              subtitle: Text(
-                [
-                  l.progress(
-                    context.num(data.packs[room.id]?.length ?? 0),
-                    context.num(room.tasks.length),
-                  ),
-                  if (lastTick(room) case final day?)
-                    l.lastCleaned(context.num(today - day), today - day),
-                ].join(' • '),
-              ),
-              onTap: zoneUnlocked(ref, rooms, room)
-                  ? () => context.push('/pack/${room.id}/$minutes')
-                  : () => openProOffer(context, ref, zoneId: room.id),
-              trailing: forwardChevron(context),
-            ),
-        ],
-      );
-    }),
-  );
-}
-
-class PackPage extends ConsumerStatefulWidget {
-  const PackPage({super.key, required this.id, required this.minutes});
-  final String id;
-  final int minutes;
-  @override
-  ConsumerState<PackPage> createState() => _PackState();
-}
-
-class _PackState extends ConsumerState<PackPage> {
-  bool saving = false;
-  @override
-  Widget build(BuildContext context) => withRotation(ref, context, (
-    rooms,
-    data,
-  ) {
-    final l = context.l;
-    final room = rooms
-        .where((r) => !r.routine && r.id == widget.id)
-        .firstOrNull;
-    if (room == null) {
-      return FocusPage(
-        title: l.choosePack,
-        children: [
-          TextButton(onPressed: () => context.go('/'), child: Text(l.backHome)),
-        ],
-      );
-    }
-    // Deep links and restored routes land here too: a locked checklist
-    // stays locked however it was reached.
-    if (!zoneUnlocked(ref, rooms, room)) {
-      return FocusPage(
-        title: room.label(arabic(context)),
-        icon: Icons.lock_outline,
-        description: l.proTitle,
-        actions: [
-          FilledButton(
-            onPressed: () => openProOffer(context, ref, zoneId: room.id),
-            child: Text(l.proTitle),
-          ),
-          TextButton(onPressed: () => context.go('/'), child: Text(l.backHome)),
-        ],
-        children: const [],
-      );
-    }
-    final count = data.packs[room.id]?.length ?? 0;
-    final all = count == room.tasks.length;
-    return FocusPage(
-      title: room.label(arabic(context)),
-      icon: roomIcon(room.icon),
-      description: all
-          ? l.packFinished
-          : l.progress(context.num(count), context.num(room.tasks.length)),
-      children: [
-        if (!all)
-          FilledButton(
-            onPressed: () =>
-                context.push('/plan/${widget.minutes}?pack=${room.id}'),
-            child: Text(l.continuePack),
-          ),
-        if (count > 0)
-          TextButton(
-            onPressed: saving
-                ? null
-                : () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: Text(l.resetTitle),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(c, false),
-                            child: Text(l.cancel),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(c, true),
-                            child: Text(l.resetPack),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirmed != true || !context.mounted) return;
-                    setState(() => saving = true);
-                    try {
-                      await ref.read(rotationProvider.notifier).reset(room);
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l.storageProblem)),
-                        );
-                      }
-                    } finally {
-                      if (mounted) setState(() => saving = false);
-                    }
-                  },
-            child: Text(l.resetPack),
-          ),
-      ],
-    );
-  });
-}
-
-class PlanPage extends ConsumerStatefulWidget {
-  const PlanPage({super.key, required this.minutes, required this.pack});
-  final int minutes;
-  final String? pack;
-  @override
-  ConsumerState<PlanPage> createState() => _PlanState();
-}
-
-class _PlanState extends ConsumerState<PlanPage> {
-  List<Plan>? planList;
-  var index = 0;
-  final checked = <String>{};
-  bool saving = false;
-  @override
-  Widget build(BuildContext context) => withRotation(ref, context, (
-    rooms,
-    data,
-  ) {
-    final l = context.l;
-    if (widget.pack != null) {
-      final packRoom = rooms
-          .where((r) => !r.routine && r.id == widget.pack)
-          .firstOrNull;
-      if (packRoom != null && !zoneUnlocked(ref, rooms, packRoom)) {
-        return FocusPage(
-          title: packRoom.label(arabic(context)),
-          icon: Icons.lock_outline,
-          description: l.proTitle,
-          actions: [
-            FilledButton(
-              onPressed: () =>
-                  openProOffer(context, ref, zoneId: packRoom.id),
-              child: Text(l.proTitle),
-            ),
-            TextButton(
-              onPressed: () => context.go('/'),
-              child: Text(l.backHome),
-            ),
-          ],
-          children: const [],
-        );
-      }
-    }
-    final allowed = ref.read(allowedRoomsProvider);
-    final plans = planList ??= recommend(
-      rooms: widget.pack == null
-          ? [...allowed, ...rooms.where((r) => !r.routine)]
-          : rooms,
-      data: data,
-      now: ref.read(clockProvider)(),
-      budget: budgets.contains(widget.minutes) ? widget.minutes : 10,
-      packId: widget.pack,
-    );
-    if (plans.isEmpty) {
-      return FocusPage(
-        title: widget.pack == null ? l.caughtUp : l.packFinished,
-        icon: Icons.check_circle_outline,
-        description: widget.pack == null ? l.caughtUpBody : null,
-        actions: [
-          FilledButton(
-            onPressed: () => context.go('/'),
-            child: Text(l.backHome),
-          ),
-        ],
-        children: [],
-      );
-    }
-    final plan = plans[index];
-    final today = dayNumber(ref.read(clockProvider)());
-    final remaining = plan.room.routine
-        ? plan.room.tasks.where((t) => isDue(data, t, today)).toList()
-        : plan.room.tasks
-              .where(
-                (t) => !(data.packs[plan.room.id]?.contains(t.id) ?? false),
-              )
-              .toList();
-    final backlog = remaining.length;
-    // What the whole room still costs, not only how many tasks are in it: the
-    // decision on this screen is whether to keep going or stop here.
-    final backlogMinutes = remaining.fold(0, (sum, t) => sum + t.minutes);
-    return FocusPage(
-      title: plan.room.label(arabic(context)),
-      icon: roomIcon(plan.room.icon),
-      eyebrow: l.roomStep,
-      description: l.planDescription(minutesLabel(context, plan.minutes)),
-      actions: [
-        if (plans.length > 1 && checked.isEmpty)
-          TextButton(
-            onPressed: saving
-                ? null
-                : () => setState(() => index = (index + 1) % plans.length),
-            child: Text(l.skipRoom),
-          ),
-        FilledButton.icon(
-          onPressed: saving || checked.isEmpty
-              ? null
-              : () async {
-                  setState(() => saving = true);
-                  try {
-                    await ref
-                        .read(rotationProvider.notifier)
-                        .finish(plan, checked);
-                    if (context.mounted) {
-                      context.go(
-                        '/finish${widget.pack != null ? '?pack=yes' : ''}',
-                      );
-                    }
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l.storageProblem)));
-                    }
-                  } finally {
-                    if (mounted) setState(() => saving = false);
-                  }
-                },
-          icon: const Icon(Icons.check),
-          label: Text(l.finish),
-        ),
-      ],
-      children: [
-        Text(
-          sessionProgressLabel(context, checked.length, plan.tasks.length),
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: plan.tasks.isEmpty ? 0 : checked.length / plan.tasks.length,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          backlog == 0
-              ? l.dueTasks(context.num(backlog))
-              : '${l.dueTasks(context.num(backlog))} · '
-                    '${l.roomBacklogTime(minutesLabel(context, backlogMinutes))}',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 12),
-        for (final t in plan.tasks)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: checked.contains(t.id),
-            title: Text(t.label(arabic(context))),
-            // The task's own history, not only the room's: "ten minutes" says
-            // what it costs, and the line under it says when it was last done.
-            subtitle: Text(
-              '${minutesLabel(context, t.minutes)} • '
-              '${switch (data.last[t.id]) {
-                null => l.neverCleaned,
-                final day => l.lastCleaned(context.num(dayNumber(ref.read(clockProvider)()) - day), dayNumber(ref.read(clockProvider)()) - day),
-              }}',
-            ),
-            onChanged: saving
-                ? null
-                : (v) => setState(() {
-                    if (v == true) {
-                      checked.add(t.id);
-                    } else {
-                      checked.remove(t.id);
-                    }
-                  }),
-          ),
-      ],
-    );
-  });
-}
-
-class DonePage extends ConsumerWidget {
-  const DonePage({super.key, required this.isPack});
-  final bool isPack;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(proOffersProvider);
-    final today = dayNumber(ref.read(clockProvider)());
-    final data = ref.watch(rotationProvider).asData?.value;
-    final rooms = ref.watch(allowedRoomsProvider);
-    var tasks = 0, minutes = 0;
-    final touched = <String>{};
-    final next = data == null || rooms.isEmpty
-        ? null
-        : recommend(
-            rooms: rooms,
-            data: data,
-            now: ref.read(clockProvider)(),
-            budget: 10,
-          ).firstOrNull;
-    final nextRoom = next?.room;
-    if (data != null) {
-      for (final room in rooms) {
-        for (final chore in room.tasks) {
-          if (data.last[chore.id] == today) {
-            tasks++;
-            minutes += chore.minutes;
-            touched.add(room.id);
-          }
-        }
-      }
-    }
-    return FocusPage(
-      title: isPack ? context.l.packComplete : context.l.completeTitle,
-      description: isPack ? context.l.packCompleteBody : context.l.completeBody,
-      icon: Icons.task_alt,
-      actions: [
-        FilledButton(
-          onPressed: () async {
-            await ref.read(purchaseIntroProvider).finish(context);
-            if (context.mounted) context.go('/');
-          },
-          child: Text(context.l.backHome),
-        ),
-        // Finishing is one tap and takes a whole room off the list. If it was
-        // the wrong tap, the session can be taken back exactly: only the keys
-        // this finish wrote are restored, so a task already done today stays
-        // done.
-        if (data?.undo != null)
-          TextButton(
-            onPressed: () async {
-              await ref.read(rotationProvider.notifier).undoLastFinish();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(context.l.sessionUndone)));
-              context.go('/');
-            },
-            child: Text(context.l.undoSession),
-          ),
-      ],
-      children: [
-        if (tasks > 0)
-          TodaySummary(tasks: tasks, minutes: minutes, rooms: touched.length),
-        if (nextRoom != null) ...[
-          const SizedBox(height: 26),
-          Text(
-            context.l.nextUp,
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(
-                roomIcon(nextRoom.icon),
-                color: Theme.of(context).colorScheme.primary,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                nextRoom.label(context.isArabic),
-                style: Theme.of(context).textTheme.titleMedium!
-                    .copyWith(fontWeight: FontWeight.w700),
+              NavigationDestination(
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+                label: l.tabSettings,
               ),
             ],
           ),
         ],
-      ],
+      ),
     );
   }
 }
 
-/// What to clean today, in the order this app would take the rooms, with the
-/// last time each was done. The week's count is a line under the list, not the
-/// point of the screen: a person at seven in the morning wants the next room,
-/// not a dashboard.
-class DuePage extends ConsumerWidget {
-  const DuePage({super.key});
+// ---------------------------------------------------------------------------
+// Onboarding: one question per page, then straight to the first task.
+// ---------------------------------------------------------------------------
+class Onboarding extends ConsumerStatefulWidget {
+  const Onboarding({super.key, required this.rooms});
+  final List<Room> rooms;
+  @override
+  ConsumerState<Onboarding> createState() => _OnboardingState();
+}
+
+class _OnboardingState extends ConsumerState<Onboarding> {
+  int _step = 0;
+  final Set<String> _have = {};
+  int _minutes = 15;
+  final _names = TextEditingController();
+  int? _reminderHour;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    // Default: the four free rooms on, so one tap on Next is enough.
+    _have.addAll(
+      widget.rooms.where((r) => r.routine).take(IAPConfig.freeRooms).map((r) => r.id),
+    );
+  }
+
+  @override
+  void dispose() {
+    _names.dispose();
+    super.dispose();
+  }
+
+  Future<void> _finish() async {
+    final routine = widget.rooms.where((r) => r.routine).toList();
+    final disabled = {
+      for (final r in routine)
+        if (!_have.contains(r.id)) r.id,
+    };
+    final members = _names.text
+        .split(RegExp(r'[,،]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .take(6)
+        .toList();
+    await ref.read(rotationProvider.notifier).saveProfile(
+      onboarded: true,
+      dailyMinutes: _minutes,
+      members: members,
+      disabled: disabled,
+      reminderHour: _reminderHour,
+      reminderMinute: _reminderHour == null ? null : 0,
+      clearReminder: _reminderHour == null,
+    );
+    if (_reminderHour != null && mounted) {
+      final granted = await Reminder.requestPermission();
+      if (granted && mounted) {
+        await Reminder.scheduleDaily(
+          hour: _reminderHour!,
+          minute: 0,
+          title: context.l.guestsComing,
+          body: context.l.firstTaskHint,
+        );
+      }
+    }
+    // Straight to the first task: value before any paywall.
+    if (!mounted) return;
+    final data = ref.read(rotationProvider).requireValue;
+    final today = dayNumber(DateTime.now());
+    final allowed = ref.read(allowedRoomsProvider);
+    final pick = pickNextTask(
+      rooms: allowed,
+      data: data,
+      today: today,
+      budgetMinutes: _minutes,
+    );
+    if (pick != null && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TaskPage(pick: pick, budget: _minutes),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
-    return withRotation(ref, context, (rooms, data) {
-      final now = ref.read(clockProvider)();
-      final today = dayNumber(now);
-      // The order is the app's own: the widest budget so no room is dropped for
-      // not fitting, which would make this list disagree with the plan.
-      final order = recommend(rooms: rooms, data: data, now: now, budget: 40);
-      final week = doneThisWeek(data, rooms, today);
-      return FocusPage(
-        title: l.dueTitle,
-        description: l.dueIntro,
-        icon: Icons.checklist_rtl,
-        actions: order.isEmpty
-            ? null
-            : [
-                FilledButton.icon(
-                  onPressed: () => context.push('/plan/20'),
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text(l.startNow),
-                ),
-              ],
-        children: [
-          if (order.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final ar = arabic(context);
+    final theme = Theme.of(context);
+    final routine = widget.rooms.where((r) => r.routine).toList();
+    final titles = [l.onbRooms, l.onbMinutes, l.onbFamily, l.onbReminder];
+    final hints = [l.onbRoomsHint, l.onbMinutesHint, l.onbFamilyHint, l.onbReminderHint];
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    l.nothingDue,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l.nothingDueBody,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  for (var i = 0; i < 4; i++)
+                    Expanded(
+                      child: Container(
+                        height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: i <= _step
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
                 ],
               ),
-            )
-          else
-            for (final plan in order)
-              _DueRow(
-                room: plan.room,
-                insight: roomInsight(data, plan.room, today),
-                today: today,
+              const SizedBox(height: 36),
+              Text(
+                titles[_step],
+                style: theme.textTheme.headlineMedium
+                    ?.copyWith(fontSize: 34, fontWeight: FontWeight.w800),
               ),
-          const SizedBox(height: 6),
-          Text(
-            '${tasksLabel(context, week)} ${l.inLastWeek(context.num(weekWindowDays))}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+              const SizedBox(height: 10),
+              Text(
+                hints[_step],
+                style: theme.textTheme.bodyLarge?.copyWith(fontSize: 19),
+              ),
+              const SizedBox(height: 28),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: switch (_step) {
+                    0 => Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final room in routine)
+                          ChoiceChip(
+                            avatar: Icon(roomIcon(room.icon), size: 22),
+                            label: Text(
+                              room.label(ar),
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            selected: _have.contains(room.id),
+                            onSelected: (sel) => setState(() {
+                              if (sel) {
+                                _have.add(room.id);
+                              } else if (_have.length > 1) {
+                                _have.remove(room.id);
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                    1 => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final m in [5, 15, 30])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: _BigChoice(
+                              label: m == 5
+                                  ? l.min5
+                                  : m == 15
+                                      ? l.min15
+                                      : l.min30,
+                              selected: _minutes == m,
+                              onTap: () => setState(() => _minutes = m),
+                            ),
+                          ),
+                      ],
+                    ),
+                    2 => TextField(
+                      controller: _names,
+                      style: const TextStyle(fontSize: 20),
+                      decoration: InputDecoration(
+                        hintText: l.onbFamilyHintField,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                    _ => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final h in [9, 17, 20])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: _BigChoice(
+                              label: '${context.num(h)}:٠٠'.replaceAll('٠٠', ar ? '٠٠' : '00'),
+                              selected: _reminderHour == h,
+                              onTap: () => setState(() => _reminderHour = h),
+                            ),
+                          ),
+                        _BigChoice(
+                          label: l.noReminder,
+                          selected: _reminderHour == null,
+                          onTap: () => setState(() => _reminderHour = null),
+                        ),
+                      ],
+                    ),
+                  },
+                ),
+              ),
+              if (_step == 2 || _step == 3)
+                TextButton(
+                  onPressed: () {
+                    if (_step == 2) _names.clear();
+                    if (_step == 3) _reminderHour = null;
+                    if (_step < 3) {
+                      setState(() => _step++);
+                    } else {
+                      _finish();
+                    }
+                  },
+                  child: Text(l.skip, style: const TextStyle(fontSize: 18)),
+                ),
+              FilledButton(
+                onPressed: () {
+                  if (_step < 3) {
+                    setState(() => _step++);
+                  } else {
+                    _finish();
+                  }
+                },
+                child: Text(
+                  _step < 3 ? l.next : l.letsGo,
+                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
           ),
-        ],
-      );
-    });
+        ),
+      ),
+    );
   }
 }
 
-class _DueRow extends StatelessWidget {
-  const _DueRow({
-    required this.room,
-    required this.insight,
-    required this.today,
+class _BigChoice extends StatelessWidget {
+  const _BigChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
   });
-  final Room room;
-  final RoomInsight insight;
-  final int today;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: selected
+          ? theme.colorScheme.primaryContainer
+          : theme.colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outlineVariant,
+              width: selected ? 2.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (selected) const Icon(Icons.check_circle, size: 30),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Home: cleanliness ring + one huge Start + Guests + streak/points only.
+// ---------------------------------------------------------------------------
+class HomeTab extends ConsumerStatefulWidget {
+  const HomeTab({super.key, required this.rooms, required this.data});
+  final List<Room> rooms;
+  final RotationData data;
+  @override
+  ConsumerState<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends ConsumerState<HomeTab> {
+  late int _budget = widget.data.dailyMinutes;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final last = insight.lastDay;
-    final when = last == null
-        ? l.neverCleaned
-        : l.lastCleaned(context.num(today - last), today - last);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLowest,
-          border: Border.all(color: colors.outlineVariant),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final today = dayNumber(DateTime.now());
+    final allowed = ref.watch(allowedRoomsProvider);
+    final allowedIds = allowed.map((r) => r.id).toSet();
+    final clean = homeCleanliness(
+      widget.data,
+      widget.rooms,
+      today,
+      allowedIds: allowedIds.isEmpty ? null : allowedIds,
+    );
+    final pct = (clean * 100).round();
+    final pick = pickNextTask(
+      rooms: allowed,
+      data: widget.data,
+      today: today,
+      budgetMinutes: _budget,
+    );
+    final turn = turnToday(widget.data, today);
+    // First locked room, for a visible rewarded entry before free runs out.
+    final locked = widget.rooms
+        .where((r) => r.routine && !zoneUnlocked(ref, widget.rooms, r))
+        .firstOrNull;
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        children: [
+          Center(
+            child: SizedBox(
+              width: 210,
+              height: 210,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Text(
-                    room.label(context.isArabic),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    when,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  SizedBox(
+                    width: 210,
+                    height: 210,
+                    child: CircularProgressIndicator(
+                      value: clean,
+                      strokeWidth: 18,
+                      backgroundColor: theme.colorScheme.surfaceContainerHigh,
+                      color: theme.colorScheme.primary,
                     ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${context.num(pct)}${arabic(context) ? '٪' : '%'}',
+                        style: const TextStyle(
+                          fontSize: 52,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Icon(Icons.home, size: 30),
+                    ],
                   ),
                 ],
               ),
             ),
-            Text(
-              tasksLabel(context, insight.due),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colors.primary,
+          ),
+          const SizedBox(height: 18),
+          Text(
+            l.homeClean(context.num(pct)),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium
+                ?.copyWith(fontSize: 30, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            children: [
+              Chip(
+                avatar: const Icon(Icons.local_fire_department, size: 20),
+                label: Text(
+                  l.streakDays(context.num(widget.data.streak)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
+              Chip(
+                avatar: const Icon(Icons.stars, size: 20),
+                label: Text(
+                  l.pointsLabel(context.num(totalPoints(widget.data))),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (turn != null)
+                Chip(
+                  avatar: const Icon(Icons.person, size: 20),
+                  label: Text(
+                    l.todayTurn(turn),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 26),
+          Text(
+            l.chooseMinutes,
+            style: theme.textTheme.titleLarge
+                ?.copyWith(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final m in [5, 15, 30])
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: ChoiceChip(
+                      label: Text(
+                        m == 5 ? l.min5 : m == 15 ? l.min15 : l.min30,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      selected: _budget == m,
+                      onSelected: (_) => setState(() => _budget = m),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          if (pick == null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  children: [
+                    const Icon(Icons.celebration, size: 44),
+                    const SizedBox(height: 10),
+                    Text(
+                      l.allClean,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      l.allCleanBody,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TaskPage(pick: pick, budget: _budget),
+                ),
+              ),
+              icon: const Icon(Icons.play_arrow, size: 32),
+              label: Text(
+                l.startNowBig,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(76),
               ),
             ),
-            const SizedBox(width: 4),
-            forwardChevron(context),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => GuestPage(rooms: widget.rooms),
+              ),
+            ),
+            icon: const Icon(Icons.people, size: 28),
+            label: Text(
+              l.guestsComing,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(68),
+            ),
+          ),
+          if (locked != null && !ref.watch(proActiveProvider)) ...[
+            const SizedBox(height: 14),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.play_circle_outline, size: 32),
+                title: Text(
+                  '${locked.label(arabic(context))} — ${l.watchToOpen}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onTap: () => watchRewardedFor(context, ref, locked.id),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// One task, big timer, Done / Skip / Later, short celebration.
+// ---------------------------------------------------------------------------
+class TaskPage extends ConsumerStatefulWidget {
+  const TaskPage({
+    super.key,
+    required this.pick,
+    required this.budget,
+    this.guestQueue,
+    this.guestIndex = 0,
+  });
+  final PickedTask pick;
+  final int budget;
+  final List<PickedTask>? guestQueue;
+  final int guestIndex;
+  @override
+  ConsumerState<TaskPage> createState() => _TaskPageState();
+}
+
+class _TaskPageState extends ConsumerState<TaskPage> {
+  late int _secondsLeft = widget.pick.task.minutes * 60;
+  Timer? _timer;
+  bool _running = false;
+  bool _celebrating = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _toggleTimer() {
+    if (_running) {
+      _timer?.cancel();
+      setState(() => _running = false);
+      return;
+    }
+    setState(() => _running = true);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_secondsLeft > 0) {
+          _secondsLeft--;
+        } else {
+          _timer?.cancel();
+          _running = false;
+        }
+      });
+    });
+  }
+
+  String get _clock {
+    final m = _secondsLeft ~/ 60;
+    final s = _secondsLeft % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _done() async {
+    _timer?.cancel();
+    final data = ref.read(rotationProvider).requireValue;
+    final today = dayNumber(DateTime.now());
+    final member = turnToday(data, today) ?? '';
+    await ref
+        .read(rotationProvider.notifier)
+        .completeTask(widget.pick.room, widget.pick.task, member);
+    if (!mounted) return;
+    setState(() => _celebrating = true);
+    // Paywall once, only after first real value.
+    unawaited(
+      Future<void>.delayed(const Duration(milliseconds: 600), () async {
+        if (mounted) await ref.read(purchaseIntroProvider).finish(context);
+      }),
+    );
+  }
+
+  Future<void> _skip() async {
+    await ref.read(rotationProvider.notifier).skipTask(widget.pick.task.id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final ar = arabic(context);
+    final theme = Theme.of(context);
+    final task = widget.pick.task;
+    final data = ref.watch(rotationProvider).asData?.value;
+    final rooms = ref.watch(catalogProvider).asData?.value ?? const <Room>[];
+    final today = dayNumber(DateTime.now());
+    final pct = data == null
+        ? 0
+        : (homeCleanliness(data, rooms, today) * 100).round();
+
+    if (_celebrating) {
+      final isGuest = widget.guestQueue != null;
+      final hasNextGuest =
+          isGuest && widget.guestIndex + 1 < widget.guestQueue!.length;
+      return Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.celebration, size: 84),
+                const SizedBox(height: 20),
+                Text(
+                  l.celebrate(context.num(task.points)),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isGuest && !hasNextGuest
+                      ? l.guestReady
+                      : l.homeNowClean(context.num(pct)),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 36),
+                if (hasNextGuest)
+                  FilledButton(
+                    onPressed: () {
+                      final next = widget.guestQueue![widget.guestIndex + 1];
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => TaskPage(
+                            pick: next,
+                            budget: widget.budget,
+                            guestQueue: widget.guestQueue,
+                            guestIndex: widget.guestIndex + 1,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      l.nextTask,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                else
+                  FilledButton(
+                    onPressed: () async {
+                      // Interstitial only after a finished session, capped.
+                      await FullScreenAds.maybeShowInterstitial();
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                    child: Text(
+                      l.finishDay,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                if (!isGuest) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () {
+                      final allowed = ref.read(allowedRoomsProvider);
+                      final next = data == null
+                          ? null
+                          : pickNextTask(
+                              rooms: allowed,
+                              data: data,
+                              today: today,
+                              budgetMinutes: widget.budget,
+                            );
+                      if (next == null) {
+                        Navigator.of(context).pop();
+                      } else {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                TaskPage(pick: next, budget: widget.budget),
+                          ),
+                        );
+                      }
+                    },
+                    child: Text(
+                      l.nextTask,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final effort = task.effort == 1
+        ? l.effortLight
+        : task.effort == 2
+            ? l.effortMedium
+            : l.effortHeavy;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.pick.room.label(ar)),
+        leading: const BackButton(),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.guestQueue != null)
+                Text(
+                  l.guestProgress(
+                    context.num(widget.guestIndex + 1),
+                    context.num(widget.guestQueue!.length),
+                  ),
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
+                ),
+              const Spacer(),
+              Icon(roomIcon(widget.pick.room.icon), size: 64),
+              const SizedBox(height: 18),
+              Text(
+                task.label(ar),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w800,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${minutesLabel(context, task.minutes)} · $effort · ${l.pointsLabel(context.num(task.points))}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 28),
+              Center(
+                child: InkWell(
+                  onTap: _toggleTimer,
+                  borderRadius: BorderRadius.circular(100),
+                  child: Container(
+                    width: 190,
+                    height: 190,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: theme.colorScheme.primaryContainer,
+                    ),
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _clock,
+                          style: const TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Icon(
+                          _running ? Icons.pause : Icons.play_arrow,
+                          size: 36,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: _done,
+                icon: const Icon(Icons.check, size: 30),
+                label: Text(
+                  l.taskDone,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(76),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _skip,
+                      child: Text(
+                        l.taskSkip,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(
+                        l.taskLater,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Guests: when -> focused plan task by task -> home ready.
+// ---------------------------------------------------------------------------
+class GuestPage extends ConsumerWidget {
+  const GuestPage({super.key, required this.rooms});
+  final List<Room> rooms;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final data = ref.watch(rotationProvider).requireValue;
+    final plan = guestPlan(rooms, data);
+    // Free tier: first two guest packs; the kitchen pack needs Pro/rewarded.
+    final freePlan = plan
+        .where((p) => zoneUnlocked(ref, rooms, p.room))
+        .toList();
+    final hasLocked = freePlan.length < plan.length;
+    return Scaffold(
+      appBar: AppBar(title: Text(l.guestTitle)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.guestWhen,
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 24),
+              _BigChoice(label: l.guestInHour, selected: true, onTap: () {}),
+              const SizedBox(height: 14),
+              _BigChoice(label: l.guestTomorrow, selected: false, onTap: () {}),
+              const Spacer(),
+              if (plan.isEmpty)
+                Text(
+                  l.guestReady,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                  ),
+                )
+              else
+                FilledButton(
+                  onPressed: () {
+                    final queue = freePlan.isEmpty ? plan : freePlan;
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TaskPage(
+                          pick: queue.first,
+                          budget: 30,
+                          guestQueue: queue,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    l.guestStart,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              if (hasLocked && !ref.watch(proActiveProvider)) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final kitchen = rooms
+                        .where((r) => r.id == 'guest_kitchen')
+                        .firstOrNull;
+                    if (kitchen != null) {
+                      await watchRewardedFor(context, ref, kitchen.id);
+                    }
+                  },
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: Text(l.watchToOpen),
+                ),
+                TextButton(
+                  onPressed: () => openProOffer(context, ref),
+                  child: Text(l.openWithPro),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rooms: colored dirtiness bars, locked + rewarded entry, packs.
+// ---------------------------------------------------------------------------
+class RoomsTab extends ConsumerWidget {
+  const RoomsTab({super.key, required this.rooms, required this.data});
+  final List<Room> rooms;
+  final RotationData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final ar = arabic(context);
+    final today = dayNumber(DateTime.now());
+    final routine = rooms.where((r) => r.routine).toList();
+    final packs = rooms.where((r) => !r.routine).toList();
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        children: [
+          Text(
+            l.roomsTitle,
+            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 18),
+          for (final room in routine) ...[
+            _RoomCard(room: room, data: data, today: today, rooms: rooms),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            l.packsTitle,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          for (final pack in packs) ...[
+            Builder(
+              builder: (context) {
+                final unlocked = zoneUnlocked(ref, rooms, pack);
+                final done = data.packs[pack.id]?.length ?? 0;
+                return Card(
+                  child: ListTile(
+                    leading: Icon(roomIcon(pack.icon), size: 30),
+                    title: Text(
+                      pack.label(ar),
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      unlocked
+                          ? l.progress(
+                              context.num(done),
+                              context.num(pack.tasks.length),
+                            )
+                          : l.lockedRoom,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                    trailing: unlocked
+                        ? forwardChevron(context)
+                        : const Icon(Icons.lock_outline),
+                    onTap: () async {
+                      if (unlocked) {
+                        final queue = pack.tasks
+                            .where(
+                              (t) =>
+                                  !(data.packs[pack.id]?.contains(t.id) ??
+                                      false),
+                            )
+                            .map((t) => PickedTask(pack, t))
+                            .toList();
+                        if (queue.isNotEmpty && context.mounted) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => TaskPage(
+                                pick: queue.first,
+                                budget: 30,
+                                guestQueue: queue,
+                              ),
+                            ),
+                          );
+                        }
+                      } else {
+                        await openProOffer(context, ref, zoneId: pack.id);
+                      }
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RoomCard extends ConsumerWidget {
+  const _RoomCard({
+    required this.room,
+    required this.data,
+    required this.today,
+    required this.rooms,
+  });
+  final Room room;
+  final RotationData data;
+  final int today;
+  final List<Room> rooms;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final ar = arabic(context);
+    final unlocked = zoneUnlocked(ref, rooms, room);
+    final clean = roomCleanliness(data, room, today);
+    final pct = (clean * 100).round();
+    final color = clean >= 0.75
+        ? Colors.green
+        : clean >= 0.45
+            ? Colors.amber.shade700
+            : Colors.red.shade600;
+    final enabled = !data.disabled.contains(room.id);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(roomIcon(room.icon), size: 32),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    room.label(ar),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (!unlocked)
+                  const Icon(Icons.lock_outline)
+                else
+                  Switch(
+                    value: enabled,
+                    onChanged: (v) =>
+                        ref.read(rotationProvider.notifier).setRoom(room.id, v),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: clean,
+                minHeight: 14,
+                color: color,
+                backgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHigh,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l.cleanPct(context.num(pct)),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            if (!unlocked) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => watchRewardedFor(context, ref, room.id),
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: Text(l.watchToOpen),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () =>
+                          openProOffer(context, ref, zoneId: room.id),
+                      child: Text(l.openWithPro),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Family: weekly race, today's turn, share today's plan. Local only.
+// ---------------------------------------------------------------------------
+class FamilyTab extends ConsumerWidget {
+  const FamilyTab({super.key, required this.rooms, required this.data});
+  final List<Room> rooms;
+  final RotationData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final ar = arabic(context);
+    final today = dayNumber(DateTime.now());
+    final points = weeklyPoints(data, today);
+    final members = data.members.isEmpty ? [l.youLabel] : data.members;
+    final sorted = [...members]
+      ..sort((a, b) => (points[b] ?? 0).compareTo(points[a] ?? 0));
+    final turn = turnToday(data, today);
+    final allowed = ref.watch(allowedRoomsProvider);
+    final pick = pickNextTask(
+      rooms: allowed,
+      data: data,
+      today: today,
+      budgetMinutes: data.dailyMinutes,
+    );
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        children: [
+          Text(
+            l.familyTitle,
+            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+          ),
+          if (turn != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              l.todayTurn(turn),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+            ),
+          ],
+          const SizedBox(height: 22),
+          Text(
+            l.weeklyRace,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          for (final (i, member) in sorted.indexed) ...[
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  child: Text(context.num(i + 1)),
+                ),
+                title: Text(
+                  member,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                trailing: Text(
+                  l.pointsLabel(context.num(points[member] ?? 0)),
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                onLongPress: data.members.contains(member)
+                    ? () => ref
+                        .read(rotationProvider.notifier)
+                        .removeMember(member)
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              // Free: 2 members. More members are part of Pro.
+              if (data.members.length >= 2 && !ref.read(proActiveProvider)) {
+                await openProOffer(context, ref);
+                return;
+              }
+              final controller = TextEditingController();
+              final name = await showDialog<String>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(ctx.l.addMember),
+                  content: TextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: InputDecoration(hintText: ctx.l.memberName),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(ctx.l.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, controller.text),
+                      child: Text(ctx.l.done),
+                    ),
+                  ],
+                ),
+              );
+              if (name != null && name.trim().isNotEmpty) {
+                await ref.read(rotationProvider.notifier).addMember(name);
+              }
+            },
+            icon: const Icon(Icons.person_add_outlined),
+            label: Text(
+              l.addMember,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: pick == null
+                ? null
+                : () {
+                    final box = context.findRenderObject() as RenderBox?;
+                    final origin = box == null
+                        ? null
+                        : box.localToGlobal(Offset.zero) & box.size;
+                    SharePlus.instance.share(
+                      ShareParams(
+                        text: l.sharePlanText(
+                          pick.task.label(ar),
+                          pick.room.label(ar),
+                          context.num(pick.task.minutes),
+                        ),
+                        sharePositionOrigin: origin,
+                      ),
+                    );
+                  },
+            icon: const Icon(Icons.share_outlined),
+            label: Text(
+              l.sharePlan,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (!ref.watch(proActiveProvider)) ...[
+            const SizedBox(height: 14),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.bar_chart_outlined),
+                title: Text(l.statsPro),
+                trailing: const Icon(Icons.lock_outline),
+                onTap: () => openProOffer(context, ref),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Settings: full RoidNet standard order. RoidNet branding lives ONLY in the
+// developer card at the bottom.
+// ---------------------------------------------------------------------------
+class SettingsTab extends ConsumerStatefulWidget {
+  const SettingsTab({super.key});
+  @override
+  ConsumerState<SettingsTab> createState() => _SettingsTabState();
+}
+
+class _SettingsTabState extends ConsumerState<SettingsTab> {
+  int _versionTaps = 0;
+  bool _privacyOptions = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AdsInit.privacyOptionsRequired().then((v) {
+      if (mounted) setState(() => _privacyOptions = v);
+    });
+  }
+
+  Future<void> _open(Uri uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l.cannotOpen)));
+    }
+  }
+
+  Widget _tile(
+    IconData icon,
+    String title, {
+    String? subtitle,
+    VoidCallback? onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, size: 28),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle, style: const TextStyle(fontSize: 16)),
+      trailing: onTap == null ? null : forwardChevron(context),
+      onTap: onTap,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final ar = arabic(context);
+    final pro = ref.watch(proActiveProvider);
+    final data = ref.watch(rotationProvider).asData?.value;
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        children: [
+          Text(
+            l.settings,
+            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            l.language,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            children: [
+              for (final item in [('ar', l.arabic), ('en', l.english)])
+                ChoiceChip(
+                  label: Text(
+                    item.$2,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  selected: ref.watch(languageProvider) == item.$1,
+                  onSelected: (_) =>
+                      ref.read(languageProvider.notifier).select(item.$1),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
+            l.appearance,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            children: [
+              for (final item in [
+                ('system', l.appearanceSystem),
+                ('light', l.appearanceLight),
+                ('dark', l.appearanceDark),
+              ])
+                ChoiceChip(
+                  label: Text(
+                    item.$2,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  selected: ref.watch(appearanceProvider) == item.$1,
+                  onSelected: (_) =>
+                      ref.read(appearanceProvider.notifier).select(item.$1),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: Column(
+              children: [
+                _tile(
+                  Icons.workspace_premium_outlined,
+                  pro ? l.proStatus : l.proUpgrade,
+                  onTap: pro ? null : () => openProOffer(context, ref),
+                ),
+                _tile(Icons.restore, l.restorePurchases, onTap: () async {
+                  final ok = await ProStore.instance.restore();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(ok ? l.proStatus : l.restoreNone),
+                    ),
+                  );
+                }),
+                _tile(
+                  Icons.notifications_outlined,
+                  data?.reminderHour == null
+                      ? l.reminderOff
+                      : l.reminderAt(
+                          '${context.num(data!.reminderHour!)}:${ar ? '٠٠' : '00'}',
+                        ),
+                  subtitle: l.change,
+                  onTap: () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(
+                        hour: data?.reminderHour ?? 17,
+                        minute: data?.reminderMinute ?? 0,
+                      ),
+                    );
+                    if (picked == null || !context.mounted) return;
+                    await ref.read(rotationProvider.notifier).saveProfile(
+                      reminderHour: picked.hour,
+                      reminderMinute: picked.minute,
+                    );
+                    final granted = await Reminder.requestPermission();
+                    if (granted && context.mounted) {
+                      await Reminder.scheduleDaily(
+                        hour: picked.hour,
+                        minute: picked.minute,
+                        title: l.guestsComing,
+                        body: l.firstTaskHint,
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Card(
+            child: Column(
+              children: [
+                _tile(Icons.star_outline, l.rateApp, onTap: () async {
+                  try {
+                    final review = InAppReview.instance;
+                    if (await review.isAvailable()) {
+                      await review.requestReview();
+                    } else {
+                      await review.openStoreListing(
+                        appStoreId: AppConfig.appStoreId,
+                      );
+                    }
+                  } catch (_) {
+                    await _open(AppConfig.playStore);
+                  }
+                }),
+                // Lightweight feedback (mailto/WhatsApp, no Firebase) so
+                // Data Safety does not change. See docs/competitor-study.md.
+                _tile(Icons.feedback_outlined, l.feedback, onTap: () async {
+                  final uri = Uri(
+                    scheme: 'mailto',
+                    path: AppConfig.contactEmail,
+                    queryParameters: {'subject': l.feedbackSubject},
+                  );
+                  await _open(uri);
+                }),
+                _tile(Icons.share_outlined, l.shareApp, onTap: () {
+                  final box = context.findRenderObject() as RenderBox?;
+                  final origin = box == null
+                      ? null
+                      : box.localToGlobal(Offset.zero) & box.size;
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: l.shareAppText(AppConfig.playStore.toString()),
+                      sharePositionOrigin: origin,
+                    ),
+                  );
+                }),
+                _tile(
+                  Icons.apps_outlined,
+                  l.ourApps,
+                  onTap: () => _open(AppConfig.ourApps),
+                ),
+                _tile(
+                  Icons.chat_outlined,
+                  l.whatsappChannel,
+                  onTap: () => _open(AppConfig.whatsappChannel),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Card(
+            child: Column(
+              children: [
+                _tile(
+                  Icons.lock_outline,
+                  l.privacy,
+                  onTap: () => _open(AppConfig.portfolioPrivacy),
+                ),
+                _tile(
+                  Icons.description_outlined,
+                  l.terms,
+                  onTap: () => _open(AppConfig.terms),
+                ),
+                if (_privacyOptions)
+                  _tile(
+                    Icons.privacy_tip_outlined,
+                    l.privacyOptions,
+                    onTap: () async {
+                      await AdsInit.showPrivacyOptions();
+                      final v = await AdsInit.privacyOptionsRequired();
+                      if (mounted) setState(() => _privacyOptions = v);
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Card(
+            child: _tile(
+              Icons.delete_forever_outlined,
+              l.resetData,
+              onTap: () async {
+                final sure = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(ctx.l.resetData),
+                    content: Text(ctx.l.resetDataBody),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(ctx.l.cancel),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(ctx.l.resetYes),
+                      ),
+                    ],
+                  ),
+                );
+                if (sure == true) {
+                  await Reminder.cancel();
+                  await ref.read(rotationProvider.notifier).resetAll();
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Developer card: the ONLY place RoidNet branding appears.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.developerCard,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => _open(
+                          AppConfig.whatsappChat(l.feedbackSubject),
+                        ),
+                        icon: const Icon(Icons.chat_outlined),
+                        label: Text(l.whatsapp),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _open(AppConfig.website),
+                        icon: const Icon(Icons.language),
+                        label: Text(l.website),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _open(
+                          Uri(scheme: 'tel', path: AppConfig.contactPhone),
+                        ),
+                        icon: const Icon(Icons.phone_outlined),
+                        label: const Text(AppConfig.contactPhone),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (context, snap) {
+                      final v = snap.data == null
+                          ? ''
+                          : '${snap.data!.version}+${snap.data!.buildNumber}';
+                      return InkWell(
+                        onTap: () {
+                          _versionTaps++;
+                          if (_versionTaps >= 7) {
+                            _versionTaps = 0;
+                            AdsInit.openAdInspector();
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            l.versionLabel(v),
+                            style: const TextStyle(fontSize: 17),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

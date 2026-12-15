@@ -15,8 +15,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'lib/core/ads/**'
-      - 'test/ads_wiring_test.dart'
+      - 'lib/ads/**'
+      - 'test/engine_test.dart'
       - 'android/gradle.properties'
       - 'android/app/build.gradle.kts'
       - 'android/app/src/main/AndroidManifest.xml'
@@ -45,7 +45,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: The wiring guard, which fails when an id is absent
-        run: flutter test test/ads_wiring_test.dart
+        run: flutter test test/engine_test.dart
       - name: Build the debug APK the device will run
         run: flutter build apk --debug
       - name: Enable KVM

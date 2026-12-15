@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Release-build emulator proof: clean install (no seeded data), cold launch,
-# home -> time choice -> rooms (free/locked) -> locked paywall -> packs ->
-# settings -> Arabic. Fails on FATAL/crash in logcat or missing home screen.
+# Release-build emulator proof for 1.1.0: clean install, onboarding one
+# question per page, first task + timer + Done, home ring, guests, rooms
+# locked/rewarded entry, family, full settings, Arabic RTL, paywall prices,
+# banner above bottom nav, ad logs. Fails on FATAL or missing core screens.
 set -uo pipefail
 pkg=com.roidnet.home.cleaning.rotation
 out=build/release-emulator
@@ -29,7 +30,7 @@ for node in root.iter('node'):
 PY
 }
 wait_node() {
-  local pattern="$1" limit="${2:-120}" t=0 coords
+  local pattern="$1" limit="${2:-90}" t=0 coords
   while [ "$t" -lt "$limit" ]; do
     coords=$(find_node "$pattern")
     if [ -n "$coords" ]; then echo "'$pattern' on screen after ${t}s"; return 0; fi
@@ -61,36 +62,71 @@ adb shell am start -W -n "$pkg/com.roidnet.home_cleaning_rotation.MainActivity"
 sleep 10
 # UMP consent may appear first; accept/continue if present.
 tapw '^(Consent|Agree|Accept|Continue|Got it)$' 0.5 0.85 3 || true
-if ! wait_node 'How much time' 90; then echo "HOME NOT REACHED"; fail=1; fi
-sleep 2; shot 01-home
-tapw '10 min' 0.18 0.20 4
-wait_node 'What are you cleaning for' 30 || fail=1
-shot 02-choice
-tapw 'Your rooms' 0.5 0.62 4
-wait_node 'Only include the spaces' 30 || fail=1
-shot 03-rooms-free-locked
-# Scroll to locked rooms and tap one (locked rows show free/locked counts).
+# Onboarding step 1: rooms (EN or AR depending on device locale; force EN text
+# search with Arabic fallback).
+if ! wait_node 'Which rooms do you have|ما هي غرف بيتك' 90; then echo "ONBOARDING NOT REACHED"; fail=1; fi
+sleep 2; shot 01-onboarding-rooms
+tapw '^Next$|^التالي$' 0.5 0.92 3
+wait_node 'How many minutes a day|كم دقيقة باليوم' 30 || fail=1
+shot 02-onboarding-minutes
+tapw '15 minutes|١٥ دقيقة' 0.5 0.45 2
+tapw '^Next$|^التالي$' 0.5 0.92 3
+wait_node 'Who helps you|مين يساعدك' 30 || fail=1
+shot 03-onboarding-family
+tapw '^Skip$|^تخطي$' 0.5 0.85 3
+wait_node 'When should we remind you|متى نذكّرك' 30 || fail=1
+shot 04-onboarding-reminder
+tapw '^Skip$|^تخطي$' 0.5 0.85 4
+# First task straight after onboarding, no paywall before first value.
+wait_node '^Done$|^تم$' 60 || { echo "FIRST TASK NOT REACHED"; fail=1; }
+shot 05-first-task-timer
+tapw '^Done$|^تم$' 0.5 0.85 4
+wait_node 'Great job|أحسنت' 30 || echo "celebration not found"
+shot 06-celebration
+# Paywall may appear once after first value; capture then continue free.
+sleep 3; shot 07-after-first-value
+tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.9 3 || true
+tapw 'Finish for today|أنهِ لليوم' 0.5 0.7 4 || true
+# Interstitial may show after session; close it if present.
+sleep 3; shot 08-after-session
+back 3
+wait_node 'Your home is|بيتك نظيف|Start — one task|ابدأ' 60 || { echo "HOME NOT REACHED"; fail=1; }
+sleep 4; shot 09-home-banner-above-nav
+# Guests flow.
+tapw 'Guests are coming|ضيوف جايين' 0.5 0.75 4
+wait_node 'When are they coming|متى جايين' 30 || echo "guest page not reached"
+shot 10-guests
+back 2
+# Rooms tab: dirtiness bars + locked/rewarded.
+tapw '^Rooms$|^الغرف$' 0.37 0.95 4
+wait_node 'Your rooms|غرف بيتك' 30 || echo "rooms not reached"
+shot 11-rooms
 adb shell input swipe 540 1800 540 700 400; sleep 2
-shot 04-rooms-scrolled
-tapw 'locked' 0.5 0.5 5
-wait_node 'Explore the full version|Watch an ad|Continue for free' 30 || echo "paywall text not found (store may have no prices yet)"
-shot 05-paywall
-tapw 'Continue for free' 0.5 0.9 3
-wait_node 'Only include the spaces' 30 || true
-back 2
-wait_node 'What are you cleaning for' 30 || true
-# Packs: back to choice if needed, then Cleaning packs.
-tapw 'Cleaning packs' 0.5 0.5 4
-wait_node 'What are you getting ready for' 30 || echo "packs page not reached"
-shot 06-packs
-back 2
-tapw 'Settings' 0.93 0.06 4
-wait_node 'Settings' 30 || echo "settings not reached"
-shot 07-settings
-tapw 'العربية' 0.3 0.3 4
-shot 08-settings-arabic
+shot 12-rooms-locked-rewarded
+# Family tab.
+tapw '^Family$|^العائلة$' 0.62 0.95 4
+wait_node "This week|سباق هذا الأسبوع|Family|العائلة" 30 || echo "family not reached"
+shot 13-family
+# Settings tab: full standard settings.
+tapw '^Settings$|^الإعدادات$' 0.87 0.95 4
+wait_node '^Settings$|^الإعدادات$' 30 || echo "settings not reached"
+shot 14-settings
+adb shell input swipe 540 1800 540 600 400; sleep 2
+shot 15-settings-scrolled
+adb shell input swipe 540 1800 540 600 400; sleep 2
+shot 16-settings-developer
+# Arabic RTL: switch language (scroll back to top first).
+adb shell input swipe 540 600 540 1800 400; sleep 1
+adb shell input swipe 540 600 540 1800 400; sleep 2
+tapw 'العربية' 0.3 0.3 4 || true
+shot 17-settings-arabic-rtl
+tapw 'الرئيسية' 0.12 0.95 4 || true
+shot 18-home-arabic-rtl
 adb logcat -d > "$out/logcat.txt" || true
-if grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Process .* has died' "$out/logcat.txt" | grep -v 'FATAL EXCEPTION: ' ; then :; fi
+echo "--- ad log lines ---"
+grep -E 'AdsInit:' "$out/logcat.txt" | head -60 || true
+grep -E 'AdsInit: (banner|rewarded|interstitial|appopen) (loaded|shown)' "$out/logcat.txt" > "$out/ads-loaded-shown.txt" || true
+cat "$out/ads-loaded-shown.txt" || true
 if grep -A5 'FATAL EXCEPTION' "$out/logcat.txt" | grep -q "$pkg"; then
   echo "FATAL crash for $pkg"; fail=1
 fi

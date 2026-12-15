@@ -219,5 +219,190 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tabHome": "Home",
+  "tabRooms": "Rooms",
+  "tabFamily": "Family",
+  "tabSettings": "Settings",
+  "homeClean": "Your home is {pct}% clean",
+  "@homeClean": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "startNowBig": "Start — one task",
+  "guestsComing": "Guests are coming",
+  "streakDays": "{n}-day streak",
+  "@streakDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsLabel": "{n} points",
+  "@pointsLabel": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "todayTurn": "Today it is {name}'s turn",
+  "@todayTurn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseMinutes": "How much time do you have?",
+  "min5": "5 minutes",
+  "min15": "15 minutes",
+  "min30": "30 minutes",
+  "allClean": "Your home is shining",
+  "allCleanBody": "Nothing needs you right now. Come back later.",
+  "taskDone": "Done",
+  "taskSkip": "Skip",
+  "taskLater": "Later",
+  "celebrate": "Great job! +{n} points",
+  "@celebrate": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNowClean": "Your home is now {pct}% clean",
+  "@homeNowClean": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "nextTask": "One more",
+  "finishDay": "Finish for today",
+  "guestTitle": "Guests are coming",
+  "guestWhen": "When are they coming?",
+  "guestInHour": "In an hour",
+  "guestTomorrow": "Tomorrow",
+  "guestReady": "Your home is ready for guests",
+  "guestStart": "Start the guest plan",
+  "onbRooms": "Which rooms do you have?",
+  "onbRoomsHint": "Tap the rooms in your home.",
+  "onbMinutes": "How many minutes a day?",
+  "onbMinutesHint": "Small and daily beats big and rare.",
+  "onbFamily": "Who helps you?",
+  "onbFamilyHint": "Add names, separated by commas. You can skip this.",
+  "onbFamilyHintField": "e.g. Sara, Omar",
+  "onbReminder": "When should we remind you?",
+  "onbReminderHint": "One gentle reminder a day. You can skip.",
+  "skip": "Skip",
+  "letsGo": "Let's go",
+  "noReminder": "No reminder",
+  "roomsTitle": "Your rooms",
+  "cleanPct": "{pct}% clean",
+  "@cleanPct": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "lockedRoom": "Locked",
+  "watchToOpen": "Watch a video — open for a day",
+  "openWithPro": "Open with Pro",
+  "packsTitle": "Guest & move-out plans",
+  "freeBadge": "Free",
+  "familyTitle": "Family",
+  "weeklyRace": "This week's race",
+  "addMember": "Add a name",
+  "memberName": "Name",
+  "sharePlan": "Share today's plan",
+  "sharePlanText": "Today's cleaning: {task} ({room}, {minutes} min). 15 minutes is enough!",
+  "@sharePlanText": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      },
+      "room": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "youLabel": "You",
+  "statsPro": "Detailed stats are part of Pro",
+  "removeMember": "Remove",
+  "rateApp": "Rate the app",
+  "feedback": "Feedback & suggestions",
+  "shareApp": "Share the app",
+  "ourApps": "Our apps",
+  "whatsappChannel": "Our WhatsApp channel",
+  "privacyOptions": "Privacy options (ads)",
+  "proStatus": "Pro is active",
+  "proUpgrade": "Upgrade to Pro",
+  "resetData": "Reset all data",
+  "resetDataBody": "This deletes your rooms, points, streak and family names from this device. It cannot be undone.",
+  "resetYes": "Yes, reset",
+  "developerCard": "Developed by RoidNet",
+  "website": "roidnet.com",
+  "whatsapp": "WhatsApp",
+  "versionLabel": "Version {v}",
+  "@versionLabel": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackSubject": "Home Cleaning feedback",
+  "shareAppText": "15 minutes is enough — one cleaning task at a time, and guests never surprise you. {url}",
+  "@shareAppText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardedConfirmTitle": "Watch a short video?",
+  "rewardedConfirmBody": "It opens this for a full day, free.",
+  "watchNow": "Watch",
+  "adLoading": "Loading the video…",
+  "adFailed": "No video right now. Try again in a bit.",
+  "reminderAt": "Daily reminder at {time}",
+  "@reminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOff": "Daily reminder is off",
+  "change": "Change",
+  "effortLight": "Light",
+  "effortMedium": "Medium",
+  "effortHeavy": "Heavy",
+  "guestProgress": "Step {a} of {b}",
+  "@guestProgress": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "moveOut": "Move-out plans",
+  "continueFreeShort": "Continue free",
+  "proBenefits1": "Every room and every guest & move-out plan",
+  "proBenefits2": "Unlimited family members and detailed stats",
+  "proBenefits3": "Remove all ads, restore on your other devices",
+  "firstTaskHint": "Your first task is ready — no account, no fuss."
 }

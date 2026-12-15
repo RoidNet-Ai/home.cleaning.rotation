@@ -17,6 +17,7 @@ pluginManagement {
         }
         google()
         mavenCentral()
+        maven { url = uri("https://android-sdk.is.com/") } // Unity Ads mediation
         gradlePluginPortal()
     }
 }

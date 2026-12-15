@@ -129,8 +129,8 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
         seedColor: AppConfig.seed,
         brightness: brightness,
       ).copyWith(
-        primary: dark ? const Color(0xFFC1D0E6) : const Color(0xFF233751),
-        onPrimary: dark ? const Color(0xFF172943) : Colors.white,
+        primary: dark ? const Color(0xFF7FD1C0) : const Color(0xFF0E7C6B),
+        onPrimary: dark ? const Color(0xFF06332B) : Colors.white,
         surface: dark ? const Color(0xFF241C18) : const Color(0xFFFFFAF1),
         onSurface: dark ? const Color(0xFFF2E2D6) : const Color(0xFF362D23),
         surfaceContainerHigh: dark
@@ -165,16 +165,16 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
   return base.copyWith(
     textTheme: base.textTheme.copyWith(
       headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontSize: 30,
+        fontSize: 34,
         fontWeight: FontWeight.w800,
         height: 1.25,
       ),
       titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontSize: 18,
+        fontSize: 20,
         fontWeight: FontWeight.w700,
       ),
       bodyMedium: base.textTheme.bodyMedium?.copyWith(
-        fontSize: 16,
+        fontSize: 18,
         height: 1.5,
       ),
     ),
@@ -187,13 +187,13 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 54),
+        minimumSize: const Size(0, 60),
         shape: shape,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 54),
+        minimumSize: const Size(0, 60),
         shape: shape,
       ),
     ),
@@ -225,7 +225,7 @@ class FocusPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: back == null ? null : BackButton(onPressed: back),
-        title: Text(context.l.brand, style: theme.textTheme.labelLarge),
+        title: Text(title, style: theme.textTheme.titleLarge),
         actions: headerActions,
       ),
       body: SafeArea(
@@ -401,89 +401,6 @@ class IconBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(17),
       ),
       child: Icon(icon, color: colors.onPrimaryContainer, size: 26),
-    );
-  }
-}
-
-class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    return FocusPage(
-      title: l.settings,
-      icon: Icons.settings_outlined,
-      children: [
-        Text(l.language, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in [('ar', l.arabic), ('en', l.english)])
-              ChoiceChip(
-                label: Text(item.$2),
-                selected: ref.watch(languageProvider) == item.$1,
-                onSelected: (_) =>
-                    ref.read(languageProvider.notifier).select(item.$1),
-              ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Text(l.appearance, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in [
-              ('system', l.appearanceSystem),
-              ('light', l.appearanceLight),
-              ('dark', l.appearanceDark),
-            ])
-              ChoiceChip(
-                label: Text(item.$2),
-                selected: ref.watch(appearanceProvider) == item.$1,
-                onSelected: (_) =>
-                    ref.read(appearanceProvider.notifier).select(item.$1),
-              ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.lock_outline),
-          title: Text(l.privacy),
-          trailing: forwardChevron(context),
-          onTap: () => context.push('/privacy'),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.description_outlined),
-          title: Text(l.terms),
-          trailing: forwardChevron(context),
-          onTap: () => context.push('/terms'),
-        ),
-        const SizedBox(height: 12),
-        Text(l.contact, style: Theme.of(context).textTheme.titleMedium),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.mail_outline),
-          title: const Text(AppConfig.contactEmail),
-          onTap: () => launchUrl(
-            Uri(scheme: 'mailto', path: AppConfig.contactEmail),
-          ),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.phone_outlined),
-          title: const Text(AppConfig.contactPhone),
-          onTap: () =>
-              launchUrl(Uri(scheme: 'tel', path: AppConfig.contactPhone)),
-        ),
-        const SizedBox(height: 12),
-        Text(l.developer, style: Theme.of(context).textTheme.labelLarge),
-      ],
     );
   }
 }
