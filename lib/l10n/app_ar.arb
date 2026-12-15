@@ -79,7 +79,7 @@
   "proTitle": "اكتشف المزايا الكاملة",
   "continueFree": "تابع مجاناً",
   "proError": "تعذّر فتح المتجر. يمكنك متابعة استخدام التطبيق.",
-  "proBilling": "يتجدّد سنوياً حتى تلغيه من حسابك في المتجر.",
+  "proBilling": "الاشتراكات تتجدّد تلقائياً حتى تلغيها من حسابك في المتجر، وخيار مدى الحياة دفعة واحدة.",
   "proBuy": "متابعة الشراء",
   "rotationPreview": "الغرف",
   "nextRoom": "التالية",
@@ -194,5 +194,30 @@
   },
   "@unitRooms": {
     "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  },
+  "planWeekly": "أسبوعي",
+  "planMonthly": "شهري",
+  "planYearly": "سنوي",
+  "planYearlyDiscount": "سنوي مخفّض",
+  "planLifetime": "مدى الحياة",
+  "planLifetimeDiscount": "مدى الحياة مخفّض",
+  "planAutoRenew": "يتجدّد تلقائياً حتى تلغيه من حسابك في المتجر",
+  "planOneTime": "دفعة واحدة تبقى لك دائماً",
+  "restorePurchases": "استعادة المشتريات",
+  "restoreNone": "لم يتم العثور على شراء سابق لهذا الحساب.",
+  "watchAdUnlock": "شاهد إعلاناً لفتح هذا ليوم واحد",
+  "rewardedDismissed": "أُغلق الإعلان قبل المكافأة، فلم يُفتح شيء.",
+  "rewardedFailed": "لا يوجد إعلان متاح الآن. يمكنك متابعة استخدام الغرف المجانية.",
+  "freeLocked": "{free} مجاناً · {locked} مقفل",
+  "contact": "تواصل",
+  "@freeLocked": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "locked": {
+        "type": "String"
+      }
+    }
   }
 }

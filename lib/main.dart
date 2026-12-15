@@ -619,16 +619,22 @@ class _RoomsState extends ConsumerState<RoomsPage> {
           .length;
 
       Widget roomTile(int index, Room room) {
-        // The first [IAPConfig.freeRooms] rooms are the free app. The rest of
-        // the rotation is the paid tier, and a locked row says so instead of
-        // quietly doing nothing.
-        if (!pro && index >= IAPConfig.freeRooms) {
+        // Free tier is about 35% of the rooms; the rest are Pro, or one
+        // room at a time through a rewarded ad. A locked row says how
+        // much is free and how much is locked instead of doing nothing.
+        if (!zoneUnlocked(ref, rooms, room)) {
           return ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.lock_outline),
             title: Text(room.label(arabic(context))),
+            subtitle: Text(
+              l.freeLocked(
+                context.num(IAPConfig.freeRooms),
+                context.num(available.length - IAPConfig.freeRooms),
+              ),
+            ),
             trailing: Text(l.proTitle),
-            onTap: () => openProOffer(context, ref),
+            onTap: () => openProOffer(context, ref, zoneId: room.id),
           );
         }
         return SwitchListTile(
@@ -703,7 +709,11 @@ class PacksPage extends ConsumerWidget {
           for (final room in rooms.where((r) => !r.routine))
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(pro ? roomIcon(room.icon) : Icons.lock_outline),
+              leading: Icon(
+                zoneUnlocked(ref, rooms, room)
+                    ? roomIcon(room.icon)
+                    : Icons.lock_outline,
+              ),
               title: Text(room.label(arabic(context))),
               subtitle: Text(
                 [
@@ -715,9 +725,9 @@ class PacksPage extends ConsumerWidget {
                     l.lastCleaned(context.num(today - day), today - day),
                 ].join(' • '),
               ),
-              onTap: pro
+              onTap: zoneUnlocked(ref, rooms, room)
                   ? () => context.push('/pack/${room.id}/$minutes')
-                  : () => openProOffer(context, ref),
+                  : () => openProOffer(context, ref, zoneId: room.id),
               trailing: forwardChevron(context),
             ),
         ],
@@ -751,6 +761,23 @@ class _PackState extends ConsumerState<PackPage> {
         children: [
           TextButton(onPressed: () => context.go('/'), child: Text(l.backHome)),
         ],
+      );
+    }
+    // Deep links and restored routes land here too: a locked checklist
+    // stays locked however it was reached.
+    if (!zoneUnlocked(ref, rooms, room)) {
+      return FocusPage(
+        title: room.label(arabic(context)),
+        icon: Icons.lock_outline,
+        description: l.proTitle,
+        actions: [
+          FilledButton(
+            onPressed: () => openProOffer(context, ref, zoneId: room.id),
+            child: Text(l.proTitle),
+          ),
+          TextButton(onPressed: () => context.go('/'), child: Text(l.backHome)),
+        ],
+        children: const [],
       );
     }
     final count = data.packs[room.id]?.length ?? 0;
@@ -829,8 +856,35 @@ class _PlanState extends ConsumerState<PlanPage> {
     data,
   ) {
     final l = context.l;
+    if (widget.pack != null) {
+      final packRoom = rooms
+          .where((r) => !r.routine && r.id == widget.pack)
+          .firstOrNull;
+      if (packRoom != null && !zoneUnlocked(ref, rooms, packRoom)) {
+        return FocusPage(
+          title: packRoom.label(arabic(context)),
+          icon: Icons.lock_outline,
+          description: l.proTitle,
+          actions: [
+            FilledButton(
+              onPressed: () =>
+                  openProOffer(context, ref, zoneId: packRoom.id),
+              child: Text(l.proTitle),
+            ),
+            TextButton(
+              onPressed: () => context.go('/'),
+              child: Text(l.backHome),
+            ),
+          ],
+          children: const [],
+        );
+      }
+    }
+    final allowed = ref.read(allowedRoomsProvider);
     final plans = planList ??= recommend(
-      rooms: rooms,
+      rooms: widget.pack == null
+          ? [...allowed, ...rooms.where((r) => !r.routine)]
+          : rooms,
       data: data,
       now: ref.read(clockProvider)(),
       budget: budgets.contains(widget.minutes) ? widget.minutes : 10,

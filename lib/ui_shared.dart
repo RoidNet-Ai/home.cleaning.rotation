@@ -465,6 +465,23 @@ class SettingsPage extends ConsumerWidget {
           onTap: () => context.push('/terms'),
         ),
         const SizedBox(height: 12),
+        Text(l.contact, style: Theme.of(context).textTheme.titleMedium),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.mail_outline),
+          title: const Text(AppConfig.contactEmail),
+          onTap: () => launchUrl(
+            Uri(scheme: 'mailto', path: AppConfig.contactEmail),
+          ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.phone_outlined),
+          title: const Text(AppConfig.contactPhone),
+          onTap: () =>
+              launchUrl(Uri(scheme: 'tel', path: AppConfig.contactPhone)),
+        ),
+        const SizedBox(height: 12),
         Text(l.developer, style: Theme.of(context).textTheme.labelLarge),
       ],
     );
