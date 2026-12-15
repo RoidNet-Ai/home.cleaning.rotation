@@ -152,10 +152,10 @@ def apply(apps,products,entitlements,offering_packages):
                 status,data=write(f"create product {app.get('type')} {store_id}","POST",f"/projects/{PROJECT}/products",{"store_identifier":store_id,"app_id":app["id"],"type":TYPES[suf],"display_name":suf})
                 if status<300 and data.get("id"): wanted[(app["id"],suf)]=data["id"]
     # Detach legacy sec_* Play products (wrong ids, superseded by pro_*).
-    legacy=[p for p in products if (p.get("store_identifier") or "").startswith("sec_")]
+    legacy=[p for p in products if suffix_of(p.get("store_identifier") or "") is None]
     pro=next((e for e in entitlements if e.get("lookup_key")=="pro"),None)
     if pro and legacy:
-        write("detach legacy sec_* from entitlement pro","POST",f"/projects/{PROJECT}/entitlements/{pro['id']}/actions/detach_products",{"product_ids":[p["id"] for p in legacy]})
+        write("detach legacy products from entitlement pro","POST",f"/projects/{PROJECT}/entitlements/{pro['id']}/actions/detach_products",{"product_ids":[p["id"] for p in legacy]})
     if default_legacy:=offering_packages.get("default"):
         _,pkgs0=default_legacy
         for pkg0 in pkgs0:
