@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../upgrade/pro_store.dart';
 import 'ad_config.dart';
 import 'ads_init.dart';
 
@@ -79,6 +80,8 @@ class _BannerAdBarState extends State<BannerAdBar> {
 
   @override
   Widget build(BuildContext context) {
+    // Pro removes ads.
+    if (ProStore.instance.pro) return const SizedBox.shrink();
     final ad = _ad;
     if (!_loaded || ad == null) return const SizedBox.shrink();
     return SafeArea(

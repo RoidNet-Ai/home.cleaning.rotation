@@ -79,7 +79,7 @@
   "proTitle": "Explore the full version",
   "continueFree": "Continue for free",
   "proError": "Could not open the store. You can keep using the app.",
-  "proBilling": "Renews every year until cancelled through your store account.",
+  "proBilling": "Subscriptions auto-renew until cancelled in your store account. Lifetime is a one-time payment.",
   "proBuy": "Continue to purchase",
   "rotationPreview": "Rooms",
   "nextRoom": "Next",
@@ -194,5 +194,30 @@
   },
   "@unitRooms": {
     "description": "A heading under a numeral, not a count phrase: the number above it never agrees with it."
+  },
+  "planWeekly": "Weekly",
+  "planMonthly": "Monthly",
+  "planYearly": "Yearly",
+  "planYearlyDiscount": "Yearly (discount)",
+  "planLifetime": "Lifetime",
+  "planLifetimeDiscount": "Lifetime (discount)",
+  "planAutoRenew": "Auto-renews until cancelled in your store account",
+  "planOneTime": "One-time payment, yours for good",
+  "restorePurchases": "Restore purchases",
+  "restoreNone": "No previous purchase was found for this account.",
+  "watchAdUnlock": "Watch an ad to unlock this for a day",
+  "rewardedDismissed": "The ad was closed before the reward, so nothing was unlocked.",
+  "rewardedFailed": "No ad is available right now. You can keep using the free rooms.",
+  "freeLocked": "{free} free · {locked} locked",
+  "contact": "Contact",
+  "@freeLocked": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "locked": {
+        "type": "String"
+      }
+    }
   }
 }

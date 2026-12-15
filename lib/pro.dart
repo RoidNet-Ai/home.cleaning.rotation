@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ads/rewarded_ad.dart';
+import 'app_config.dart';
 import 'iap_config.dart';
 import 'rotation.dart';
 import 'upgrade/pro_store.dart';
 import 'ui_shared.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class StoreBenefit {
   const StoreBenefit({required this.en, required this.ar});
@@ -36,8 +39,8 @@ const _benefits = <StoreBenefit>[
     ar: 'قوائم وصول الضيوف والانتقال الست، و٣٩ مهمة أخرى',
   ),
   StoreBenefit(
-    en: 'One payment, kept for good. No subscription.',
-    ar: 'دفعة واحدة تبقى لك. بلا اشتراك.',
+    en: 'No ads while Pro is active, and restore on your other devices.',
+    ar: 'بلا إعلانات أثناء تفعيل النسخة الكاملة، مع الاستعادة على أجهزتك الأخرى.',
   ),
 ];
 
@@ -48,19 +51,75 @@ final proOffersProvider = FutureProvider<List<StoreOffer>>((ref) async {
   final store = ProStore.instance;
   await store.start();
   if (!store.configured) return const [];
-  final price = await store.priceFor(IAPConfig.productId);
-  if (price == null || price.trim().isEmpty) return const [];
-  return [
-    StoreOffer(
-      id: IAPConfig.productId,
-      price: price,
-      benefits: _benefits,
-      openPurchase: () async {
-        await store.buy(IAPConfig.productId);
-      },
-    ),
-  ];
+  final offers = <StoreOffer>[];
+  for (final id in IAPConfig.productIds) {
+    final price = await store.priceFor(id);
+    if (price == null || price.trim().isEmpty) continue;
+    offers.add(
+      StoreOffer(
+        id: id,
+        price: price,
+        benefits: _benefits,
+        openPurchase: () async {
+          await store.buy(id);
+        },
+      ),
+    );
+  }
+  return offers;
 });
+
+/// Rewarded unlocks: one locked room/checklist for 24 hours per ad.
+/// Stored on device as zoneId -> expiry epoch millis.
+final rewardedUnlocksProvider =
+    NotifierProvider<RewardedUnlocksNotifier, Map<String, int>>(
+      RewardedUnlocksNotifier.new,
+    );
+
+class RewardedUnlocksNotifier extends Notifier<Map<String, int>> {
+  static const _key = 'roidnet.rewarded_unlocks.v1';
+
+  @override
+  Map<String, int> build() {
+    _restore();
+    return const {};
+  }
+
+  Future<void> _restore() async {
+    try {
+      final raw = await SharedPreferencesAsync().getString(_key);
+      if (raw == null || raw.isEmpty) return;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final map = <String, int>{};
+      for (final part in raw.split(',')) {
+        final kv = part.split(':');
+        if (kv.length != 2) continue;
+        final expiry = int.tryParse(kv[1]) ?? 0;
+        if (expiry > now) map[kv[0]] = expiry;
+      }
+      state = map;
+    } catch (_) {
+      // A broken cache must not unlock anything: fail closed.
+    }
+  }
+
+  bool isUnlocked(String zoneId) =>
+      (state[zoneId] ?? 0) > DateTime.now().millisecondsSinceEpoch;
+
+  Future<void> unlock(String zoneId) async {
+    final expiry =
+        DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
+    state = {...state, zoneId: expiry};
+    try {
+      await SharedPreferencesAsync().setString(
+        _key,
+        state.entries.map((e) => '${e.key}:${e.value}').join(','),
+      );
+    } catch (_) {
+      // Session unlock still applies even if persistence fails.
+    }
+  }
+}
 
 /// True when the paid tier is active. Screens that hold content back listen to
 /// this so a purchase shows up everywhere at once.
@@ -89,23 +148,47 @@ class ProActiveNotifier extends Notifier<bool> {
 final allowedRoomsProvider = Provider<List<Room>>((ref) {
   final all = ref.watch(catalogProvider).asData?.value ?? const <Room>[];
   if (ref.watch(proActiveProvider)) return all;
-  return all.where((r) => r.routine).take(IAPConfig.freeRooms).toList();
+  final unlocked = ref.watch(rewardedUnlocksProvider);
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final routine = all.where((r) => r.routine).toList();
+  return [
+    for (final (index, room) in routine.indexed)
+      if (index < IAPConfig.freeRooms || (unlocked[room.id] ?? 0) > now) room,
+  ];
 });
 
 /// Opens the paywall for a locked feature. Nothing happens when the store has
 /// no price to show, so a build without a store never blocks the free app.
-Future<void> openProOffer(BuildContext context, WidgetRef ref) async {
-  final offer =
-      purchasableOffer(ref.read(proOffersProvider).asData?.value) ??
-      purchasableOffer(await ref.read(proOffersProvider.future));
-  if (offer == null || !context.mounted) return;
-  await _openOffer(context, offer);
+/// Whether a zone (room or checklist) is open for this install: Pro opens
+/// everything, the free tier opens the first rooms/checklists, and a
+/// rewarded ad opens one more zone for 24 hours. Fail-closed: when
+/// RevenueCat is unreachable, paid zones stay locked.
+bool zoneUnlocked(WidgetRef ref, List<Room> all, Room zone) {
+  if (ref.watch(proActiveProvider)) return true;
+  final siblings = all.where((r) => r.routine == zone.routine).toList();
+  final index = siblings.indexWhere((r) => r.id == zone.id);
+  final free = zone.routine ? IAPConfig.freeRooms : IAPConfig.freePacks;
+  if (index >= 0 && index < free) return true;
+  return ref.watch(rewardedUnlocksProvider.notifier).isUnlocked(zone.id);
+}
+
+Future<void> openProOffer(
+  BuildContext context,
+  WidgetRef ref, {
+  String? zoneId,
+}) async {
+  final offers =
+      ref.read(proOffersProvider).asData?.value ??
+      await ref.read(proOffersProvider.future);
+  if (!context.mounted) return;
+  if (offers.isEmpty && zoneId == null) return;
+  await _openOffer(context, offers, zoneId: zoneId);
 }
 
 StoreOffer? purchasableOffer(List<StoreOffer>? offers) => offers
     ?.where(
       (o) =>
-          o.id == IAPConfig.productId &&
+          IAPConfig.productIds.contains(o.id) &&
           o.price.trim().isNotEmpty &&
           o.benefits.isNotEmpty &&
           o.benefits.every(
@@ -133,6 +216,7 @@ class PurchaseIntro {
 
   Future<void> finish(BuildContext context) async {
     if (shownThisSession) return;
+    if (proActive()) return;
     final offer = purchasableOffer(offers());
     if (offer == null) return;
     try {
@@ -148,55 +232,121 @@ class PurchaseIntro {
       // If the one-time state cannot be saved, don't interrupt a free flow.
       return;
     }
-    if (context.mounted) await _openOffer(context, offer);
+    if (context.mounted) await _openOffer(context, offers() ?? [offer]);
   }
 }
 
-Future<void> _openOffer(BuildContext context, StoreOffer offer) async {
+Future<void> _openOffer(
+  BuildContext context,
+  List<StoreOffer> offers, {
+  String? zoneId,
+}) async {
   ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
-  await Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => _ProPage(offer: offer)));
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _ProPage(offers: offers, zoneId: zoneId),
+    ),
+  );
 }
 
-// Only render this tile after a real paid feature is implemented. Ready access
-// continues into the feature; a locked tap opens the full-version route.
-class PaidFeatureTile extends ConsumerWidget {
-  const PaidFeatureTile({
-    super.key,
-    required this.title,
-    required this.unlocked,
-    required this.onOpen,
-  });
-  final String title;
-  final bool unlocked;
-  final VoidCallback onOpen;
+String planLabel(BuildContext context, String id) {
+  final l = context.l;
+  return switch (id) {
+    'pro_weekly' => l.planWeekly,
+    'pro_monthly' => l.planMonthly,
+    'pro_yearly' => l.planYearly,
+    'pro_yearly_discount' => l.planYearlyDiscount,
+    'pro_lifetime' => l.planLifetime,
+    'pro_lifetime_discount' => l.planLifetimeDiscount,
+    _ => id,
+  };
+}
 
+bool isSubscription(String id) => !id.contains('lifetime');
+
+class _ProPage extends ConsumerStatefulWidget {
+  const _ProPage({required this.offers, this.zoneId});
+  final List<StoreOffer> offers;
+  final String? zoneId;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (unlocked) return ListTile(title: Text(title), onTap: onOpen);
-    final offer = purchasableOffer(ref.watch(proOffersProvider).asData?.value);
-    if (offer == null) return const SizedBox.shrink();
-    return ListTile(
-      title: Text(title),
-      leading: const Icon(Icons.lock_outline),
-      onTap: () => _openOffer(context, offer),
-    );
-  }
+  ConsumerState<_ProPage> createState() => _ProPageState();
 }
 
-class _ProPage extends StatefulWidget {
-  const _ProPage({required this.offer});
-  final StoreOffer offer;
-  @override
-  State<_ProPage> createState() => _ProPageState();
-}
-
-class _ProPageState extends State<_ProPage> {
+class _ProPageState extends ConsumerState<_ProPage> {
   bool opening = false;
+  String? selectedId;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedId =
+        widget.offers
+            .where((o) => o.id == IAPConfig.productId)
+            .firstOrNull
+            ?.id ??
+        widget.offers.firstOrNull?.id;
+  }
+
+  Future<void> _buy(StoreOffer offer) async {
+    setState(() => opening = true);
+    try {
+      await offer.openPurchase();
+      if (mounted && proActive()) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l.proError)));
+      }
+    } finally {
+      if (mounted) setState(() => opening = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    setState(() => opening = true);
+    final ok = await ProStore.instance.restore();
+    if (!mounted) return;
+    setState(() => opening = false);
+    if (ok && proActive()) {
+      Navigator.of(context).pop();
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l.restoreNone)));
+    }
+  }
+
+  Future<void> _watchRewarded() async {
+    final zoneId = widget.zoneId;
+    if (zoneId == null) return;
+    setState(() => opening = true);
+    final outcome = await RewardedAdService.show();
+    if (!mounted) return;
+    setState(() => opening = false);
+    switch (outcome) {
+      case RewardedOutcome.earned:
+        await ref.read(rewardedUnlocksProvider.notifier).unlock(zoneId);
+        if (mounted) Navigator.of(context).pop();
+      case RewardedOutcome.dismissed:
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l.rewardedDismissed)));
+      case RewardedOutcome.failed:
+      case RewardedOutcome.unavailable:
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l.rewardedFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final selected = widget.offers
+        .where((o) => o.id == selectedId)
+        .firstOrNull;
     return FocusPage(
       title: l.proTitle,
       icon: Icons.workspace_premium_outlined,
@@ -208,32 +358,66 @@ class _ProPageState extends State<_ProPage> {
         ),
       ],
       children: [
-        for (final b in widget.offer.benefits)
+        for (final b in _benefits)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.check),
             title: Text(ar ? b.ar : b.en),
           ),
         const SizedBox(height: 12),
-        Text(widget.offer.price, style: Theme.of(context).textTheme.titleLarge),
+        for (final offer in widget.offers)
+          RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
+            value: offer.id,
+            groupValue: selectedId,
+            onChanged: opening
+                ? null
+                : (v) => setState(() => selectedId = v),
+            title: Text(planLabel(context, offer.id)),
+            subtitle: Text(
+              isSubscription(offer.id) ? l.planAutoRenew : l.planOneTime,
+            ),
+            secondary: Text(
+              offer.price,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: opening
+          onPressed: opening || selected == null
               ? null
-              : () async {
-                  setState(() => opening = true);
-                  try {
-                    await widget.offer.openPurchase();
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(l.proError)));
-                    }
-                  } finally {
-                    if (mounted) setState(() => opening = false);
-                  }
-                },
+              : () => _buy(selected),
           child: Text(l.proBuy),
+        ),
+        if (widget.zoneId != null) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: opening ? null : _watchRewarded,
+            icon: const Icon(Icons.play_circle_outline),
+            label: Text(l.watchAdUnlock),
+          ),
+        ],
+        const SizedBox(height: 10),
+        TextButton(
+          onPressed: opening ? null : _restore,
+          child: Text(l.restorePurchases),
+        ),
+        Wrap(
+          spacing: 16,
+          children: [
+            TextButton(
+              onPressed: () =>
+                  launchUrl(AppConfig.terms, mode: LaunchMode.externalApplication),
+              child: Text(l.terms),
+            ),
+            TextButton(
+              onPressed: () => launchUrl(
+                AppConfig.portfolioPrivacy,
+                mode: LaunchMode.externalApplication,
+              ),
+              child: Text(l.privacy),
+            ),
+          ],
         ),
       ],
     );

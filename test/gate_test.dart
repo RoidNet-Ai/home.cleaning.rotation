@@ -24,18 +24,18 @@ void main() {
     expect(ProStore.instance.gating, isFalse);
   });
 
-  test('the free rotation is the first two rooms and nothing else', () async {
+  test('the free rotation is the first four rooms and nothing else', () async {
     ProStore.instance.debugSetPro(false);
     final c = container();
     addTearDown(c.dispose);
     await c.read(catalogProvider.future);
     final allowed = c.read(allowedRoomsProvider);
-    expect(IAPConfig.freeRooms, 2);
+    expect(IAPConfig.freeRooms, 4);
     expect(allowed, hasLength(IAPConfig.freeRooms));
     expect(allowed.every((r) => r.routine), isTrue);
     expect(
       allowed.map((r) => r.id).toList(),
-      rooms.where((r) => r.routine).take(2).map((r) => r.id).toList(),
+      rooms.where((r) => r.routine).take(4).map((r) => r.id).toList(),
     );
     expect(allowed.length, lessThan(rooms.length));
   });
