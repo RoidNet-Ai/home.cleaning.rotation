@@ -80,7 +80,7 @@ class _BannerAdBarState extends State<BannerAdBar> {
           _loading = false;
           _retrySeconds = 2;
           debugPrint(
-            '${AdsInit.logTag}: banner loaded ${(ad as BannerAd).size.width}x${(ad as BannerAd).size.height} '
+            '${AdsInit.logTag}: banner loaded ${(ad as BannerAd).size.width}x${ad.size.height} '
             '${ad.responseInfo?.loadedAdapterResponseInfo?.adSourceName}',
           );
           if (mounted) setState(() => _loaded = true);
