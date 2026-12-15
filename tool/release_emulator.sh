@@ -118,6 +118,9 @@ shot 13-family
 tapw '^Settings$|^الإعدادات$' 0.87 0.95 4
 wait_node '^Settings$|^الإعدادات$' 30 || echo "settings not reached"
 shot 14-settings
+tapw 'Upgrade to Pro|الترقية إلى Pro' 0.5 0.45 5 || true
+shot 14b-paywall
+back 2
 adb shell input swipe 540 1800 540 600 400; sleep 2
 shot 15-settings-scrolled
 adb shell input swipe 540 1800 540 600 400; sleep 2
