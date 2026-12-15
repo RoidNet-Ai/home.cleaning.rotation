@@ -1,4 +1,4 @@
-Know what to clean next, and stop when the time is up.
+A cleaning schedule that shows what to clean next and what fits in the time you have.
 
 Pick 10, 20 or 40 minutes and the app gives you the next due tasks in one room. Check off what you finished and those tasks leave the rotation until they are due again. What you skip stays due.
 

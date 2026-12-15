@@ -1,1 +1,1 @@
-cleaning,chore list,cleaning schedule,housework,room,rotation,home
+chore list,housework,rotation,home,checklist,weekly,kitchen,bathroom,schedule,tidy

@@ -27,8 +27,8 @@ Default language on both stores: English (United States). Arabic is an additiona
 | --- | --- | --- |
 | Name | `Room-by-Room Cleaning` (21 / 30) | `جدول تنظيف البيت` (16 / 30) |
 | Subtitle | `10, 20 or 40 minute resets` (26 / 30) | `١٠ أو ٢٠ أو ٤٠ دقيقة` (20 / 30) |
-| Keywords | `cleaning,chore list,cleaning schedule,housework,room,rotation,home` (66 / 100) | `تنظيف,جدول تنظيف,مهام المنزل,ترتيب,غرف` (38 / 100) |
-| Description | `description.txt` (1100 / 4,000) | `description.txt` (914 / 4,000) |
+| Keywords | `chore list,housework,rotation,home,checklist,weekly,kitchen,bathroom,schedule,tidy` (82 / 100 bytes) | `مهام,المنزل,ترتيب,غرف,مطبخ,حمام,أسبوعي,قائمة,ضيوف` (90 / 100 bytes) |
+| Description | `description.txt` (1131 / 4,000) | `description.txt` (914 / 4,000) |
 
 | App Store record | Value |
 | --- | --- |
