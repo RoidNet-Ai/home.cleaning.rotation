@@ -11,11 +11,12 @@ pkg=com.roidnet.home.cleaning.rotation
 out=build/release-emulator
 mkdir -p "$out"
 fail=0
-shot() { adb exec-out screencap -p > "$out/$1.png" || true; echo "captured $1"; }
+shot() { timeout 20 adb exec-out screencap -p > "$out/$1.png" || true; echo "captured $1 $(date +%T)"; }
 back() { adb shell input keyevent 4 || true; sleep "${1:-2}"; }
 dump_ui() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+  # uiautomator can hang on ad webviews; never let one dump stall the walk.
+  timeout 15 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  timeout 15 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
 }
 find_node() {
   dump_ui
@@ -25,7 +26,7 @@ try: root = ET.parse('/tmp/ui.xml').getroot()
 except Exception: sys.exit(0)
 pat = re.compile(sys.argv[1])
 for node in root.iter('node'):
-    text = (node.get('text') or '') + ' ' + (node.get('content-desc') or '')
+    text = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if text.strip() and pat.search(text) and m:
         print((int(m.group(1))+int(m.group(3)))//2, (int(m.group(2))+int(m.group(4)))//2)
@@ -125,7 +126,7 @@ h = int(re.search(r'(\d+)x(\d+)', size).group(2))
 root = ET.parse('/tmp/ui.xml').getroot()
 texts = {}
 for node in root.iter('node'):
-    text = (node.get('text') or '').strip()
+    text = ((node.get('text') or '') or (node.get('content-desc') or '')).strip()
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if text and m:
         texts[text] = tuple(int(x) for x in m.groups())
