@@ -1,7 +1,7 @@
 name: home_cleaning_rotation
-description: Room-by-Room Cleaning, by RoidNet.
+description: 15 minutes is enough - one cleaning task at a time.
 publish_to: none
-version: 1.0.0+3
+version: 1.1.0+4
 environment:
   sdk: '>=3.12.0 <4.0.0'
 dependencies:
@@ -17,6 +17,12 @@ dependencies:
   url_launcher: ^6.3.3
   google_mobile_ads: ^9.2.0
   purchases_flutter: ^11.0.0
+  share_plus: ^13.3.1
+  in_app_review: ^2.0.12
+  package_info_plus: ^10.2.2
+  flutter_local_notifications: ^20.0.0
+  timezone: ^0.10.1
+  gma_mediation_unity: ^1.13.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

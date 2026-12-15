@@ -9,3 +9,15 @@
 -keep class com.google.android.gms.ads.** { *; }
 -dontwarn androidx.work.**
 -dontwarn com.google.android.play.core.**
+
+# Unity mediation adapter (ads.md) + local notifications reflection.
+-keep class com.unity3d.ads.** { *; }
+-keep class com.unity3d.services.** { *; }
+-keep class com.google.ads.mediation.unity.** { *; }
+-keep interface com.google.ads.mediation.unity.** { *; }
+-dontwarn com.unity3d.ads.**
+-dontwarn com.unity3d.services.**
+-dontwarn com.google.ads.mediation.unity.**
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-dontwarn com.dexterous.flutterlocalnotifications.**
+-keep class androidx.startup.** { *; }

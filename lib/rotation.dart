@@ -17,6 +17,10 @@ class Chore {
   final String id, en, ar;
   final int minutes, repeatDays;
   String label(bool arabic) => arabic ? ar : en;
+  // Effort is derived from minutes so content stays the single source:
+  // a short wipe is light, a long scrub is heavy. Points reward both.
+  int get effort => minutes <= 3 ? 1 : (minutes <= 5 ? 2 : 3);
+  int get points => minutes + effort * 2;
 }
 
 class Room {
@@ -92,6 +96,20 @@ class UndoRecord {
   };
 }
 
+class Completion {
+  const Completion(this.day, this.member, this.points, this.taskId);
+  final int day, points;
+  final String member, taskId;
+  Map<String, dynamic> toJson() =>
+      {'d': day, 'm': member, 'p': points, 't': taskId};
+  factory Completion.fromJson(Map<String, dynamic> m) => Completion(
+    m['d'] as int? ?? 0,
+    m['m'] as String? ?? '',
+    m['p'] as int? ?? 0,
+    m['t'] as String? ?? '',
+  );
+}
+
 class RotationData {
   const RotationData({
     this.last = const {},
@@ -100,39 +118,107 @@ class RotationData {
     this.packLast = const {},
     this.deferred = const {},
     this.undo,
+    this.onboarded = false,
+    this.dailyMinutes = 15,
+    this.members = const [],
+    this.reminderHour,
+    this.reminderMinute,
+    this.log = const [],
+    this.streak = 0,
+    this.lastActiveDay,
+    this.freezeWeek,
+    this.skipped = const {},
   });
   final Map<String, int> last;
   final Set<String> disabled;
   final Map<String, Set<String>> packs;
-
-  /// The day each checklist task was ticked. A checklist task is done once and
-  /// never comes back, so its tick has no due date to read; without this the
-  /// week line could not count a checklist at all.
   final Map<String, int> packLast;
-
-  /// Rooms the user put off for a day, keyed to the day they put them off on.
-  /// A deferral is not a completion: the room comes back tomorrow with its due
-  /// tasks untouched, and nothing in the history pretends otherwise.
   final Map<String, int> deferred;
-
-  /// The last session, if it can still be taken back. A new finish replaces it.
   final UndoRecord? undo;
+  // 1.1 profile/engine fields. All optional in stored JSON so a 1.0
+  // rotation.v1 payload migrates with nothing lost.
+  final bool onboarded;
+  final int dailyMinutes;
+  final List<String> members;
+  final int? reminderHour, reminderMinute;
+  final List<Completion> log;
+  final int streak;
+  final int? lastActiveDay;
+  final int? freezeWeek;
+  // Tasks put off today (skip/later), taskId -> day.
+  final Map<String, int> skipped;
+
+  RotationData copyWith({
+    Map<String, int>? last,
+    Set<String>? disabled,
+    Map<String, Set<String>>? packs,
+    Map<String, int>? packLast,
+    Map<String, int>? deferred,
+    UndoRecord? undo,
+    bool clearUndo = false,
+    bool? onboarded,
+    int? dailyMinutes,
+    List<String>? members,
+    int? reminderHour,
+    int? reminderMinute,
+    bool clearReminder = false,
+    List<Completion>? log,
+    int? streak,
+    int? lastActiveDay,
+    int? freezeWeek,
+    Map<String, int>? skipped,
+  }) => RotationData(
+    last: last ?? this.last,
+    disabled: disabled ?? this.disabled,
+    packs: packs ?? this.packs,
+    packLast: packLast ?? this.packLast,
+    deferred: deferred ?? this.deferred,
+    undo: clearUndo ? null : (undo ?? this.undo),
+    onboarded: onboarded ?? this.onboarded,
+    dailyMinutes: dailyMinutes ?? this.dailyMinutes,
+    members: members ?? this.members,
+    reminderHour: clearReminder ? null : (reminderHour ?? this.reminderHour),
+    reminderMinute:
+        clearReminder ? null : (reminderMinute ?? this.reminderMinute),
+    log: log ?? this.log,
+    streak: streak ?? this.streak,
+    lastActiveDay: lastActiveDay ?? this.lastActiveDay,
+    freezeWeek: freezeWeek ?? this.freezeWeek,
+    skipped: skipped ?? this.skipped,
+  );
 
   factory RotationData.decode(String? source) {
     if (source == null) return const RotationData();
     final m = jsonDecode(source) as Map<String, dynamic>;
+    final last = ((m['last'] as Map?) ?? const {}).cast<String, int>();
+    final packs = ((m['packs'] as Map<String, dynamic>?) ?? const {}).map(
+      (k, v) => MapEntry(k, (v as List).cast<String>().toSet()),
+    );
     return RotationData(
-      last: (m['last'] as Map).cast<String, int>(),
-      disabled: (m['disabled'] as List).cast<String>().toSet(),
-      packs: (m['packs'] as Map<String, dynamic>).map(
-        (k, v) => MapEntry(k, (v as List).cast<String>().toSet()),
-      ),
+      last: last,
+      disabled: ((m['disabled'] as List?) ?? const []).cast<String>().toSet(),
+      packs: packs,
       packLast: ((m['packLast'] as Map?) ?? const {}).cast<String, int>(),
       deferred: ((m['deferred'] as Map?) ?? const {}).cast<String, int>(),
       undo: switch (m['undo']) {
         final Map<String, dynamic> u => UndoRecord.fromJson(u),
         _ => null,
       },
+      // A 1.0 user with history is not sent through onboarding again.
+      onboarded:
+          m['onboarded'] as bool? ?? (last.isNotEmpty || packs.isNotEmpty),
+      dailyMinutes: m['dailyMinutes'] as int? ?? 15,
+      members: ((m['members'] as List?) ?? const []).cast<String>(),
+      reminderHour: m['reminderHour'] as int?,
+      reminderMinute: m['reminderMinute'] as int?,
+      log: ((m['log'] as List?) ?? const [])
+          .cast<Map<String, dynamic>>()
+          .map(Completion.fromJson)
+          .toList(),
+      streak: m['streak'] as int? ?? 0,
+      lastActiveDay: m['lastActiveDay'] as int?,
+      freezeWeek: m['freezeWeek'] as int?,
+      skipped: ((m['skipped'] as Map?) ?? const {}).cast<String, int>(),
     );
   }
 
@@ -143,6 +229,16 @@ class RotationData {
     'packLast': packLast,
     'deferred': deferred,
     if (undo != null) 'undo': undo!.toJson(),
+    'onboarded': onboarded,
+    'dailyMinutes': dailyMinutes,
+    'members': members,
+    'reminderHour': reminderHour,
+    'reminderMinute': reminderMinute,
+    'log': log.map((c) => c.toJson()).toList(),
+    'streak': streak,
+    'lastActiveDay': lastActiveDay,
+    'freezeWeek': freezeWeek,
+    'skipped': skipped,
   });
 }
 
@@ -161,6 +257,8 @@ class RotationStore extends AsyncNotifier<RotationData> {
     if (ref.mounted) state = AsyncData(next);
   }
 
+  int get _today => dayNumber(ref.read(clockProvider)());
+
   Future<void> setRoom(String id, bool enabled) async {
     final old = state.requireValue;
     final disabled = {...old.disabled};
@@ -169,29 +267,95 @@ class RotationStore extends AsyncNotifier<RotationData> {
     } else {
       disabled.add(id);
     }
+    await _save(old.copyWith(disabled: disabled));
+  }
+
+  Future<void> saveProfile({
+    bool? onboarded,
+    int? dailyMinutes,
+    List<String>? members,
+    Set<String>? disabled,
+    int? reminderHour,
+    int? reminderMinute,
+    bool clearReminder = false,
+  }) async {
+    final old = state.requireValue;
     await _save(
-      RotationData(
-        last: old.last,
+      old.copyWith(
+        onboarded: onboarded,
+        dailyMinutes: dailyMinutes,
+        members: members,
         disabled: disabled,
-        packs: old.packs,
-        packLast: old.packLast,
-        deferred: old.deferred,
+        reminderHour: reminderHour,
+        reminderMinute: reminderMinute,
+        clearReminder: clearReminder,
       ),
     );
+  }
+
+  Future<void> addMember(String name) async {
+    final old = state.requireValue;
+    final clean = name.trim();
+    if (clean.isEmpty || old.members.contains(clean)) return;
+    await _save(old.copyWith(members: [...old.members, clean]));
+  }
+
+  Future<void> removeMember(String name) async {
+    final old = state.requireValue;
+    await _save(
+      old.copyWith(members: old.members.where((m) => m != name).toList()),
+    );
+  }
+
+  /// One task, done. Updates dirtiness, points, the weekly race log and the
+  /// forgiving streak in one save.
+  Future<void> completeTask(Room room, Chore task, String member) async {
+    final old = state.requireValue;
+    final today = _today;
+    final streak = nextStreak(old, today);
+    final log = [...old.log, Completion(today, member, task.points, task.id)];
+    await _save(
+      old.copyWith(
+        last: room.routine ? {...old.last, task.id: today} : old.last,
+        packs: room.routine
+            ? old.packs
+            : {
+                ...old.packs,
+                room.id: {...?old.packs[room.id], task.id},
+              },
+        packLast: room.routine
+            ? old.packLast
+            : {...old.packLast, task.id: today},
+        log: log.length > 600 ? log.sublist(log.length - 600) : log,
+        streak: streak.$1,
+        lastActiveDay: today,
+        freezeWeek: streak.$2,
+        skipped: {...old.skipped}..remove(task.id),
+        undo: UndoRecord(
+          day: today,
+          lastBefore: room.routine ? {task.id: old.last[task.id]} : const {},
+          packRoomId: room.routine ? null : room.id,
+          packBefore: room.routine ? null : (old.packs[room.id] ?? const {}),
+          packLastBefore:
+              room.routine ? const {} : {task.id: old.packLast[task.id]},
+        ),
+      ),
+    );
+  }
+
+  Future<void> skipTask(String taskId) async {
+    final old = state.requireValue;
+    await _save(old.copyWith(skipped: {...old.skipped, taskId: _today}));
   }
 
   Future<void> finish(Plan plan, Set<String> done) async {
     final old = state.requireValue;
     final valid = plan.tasks.map((t) => t.id).where(done.contains).toList();
-    final today = dayNumber(ref.read(clockProvider)());
+    final today = _today;
     if (plan.room.routine) {
       await _save(
-        RotationData(
+        old.copyWith(
           last: {...old.last, for (final id in valid) id: today},
-          disabled: old.disabled,
-          packs: old.packs,
-          packLast: old.packLast,
-          deferred: old.deferred,
           undo: UndoRecord(
             day: today,
             lastBefore: {for (final id in valid) id: old.last[id]},
@@ -199,20 +363,14 @@ class RotationStore extends AsyncNotifier<RotationData> {
         ),
       );
     } else {
-      // A tick on a checklist is a completion like any other, so it carries
-      // the day it was ticked. The week line says it counts every room and
-      // checklist, and a tick with no day is a fact the line cannot read.
       final before = old.packs[plan.room.id] ?? const <String>{};
       await _save(
-        RotationData(
-          last: old.last,
-          disabled: old.disabled,
+        old.copyWith(
           packs: {
             ...old.packs,
             plan.room.id: {...before, ...valid},
           },
           packLast: {...old.packLast, for (final id in valid) id: today},
-          deferred: old.deferred,
           undo: UndoRecord(
             day: today,
             packRoomId: plan.room.id,
@@ -224,8 +382,6 @@ class RotationStore extends AsyncNotifier<RotationData> {
     }
   }
 
-  /// Puts the last session back the way it was, key by key, and forgets the
-  /// record so a second tap cannot undo something else.
   Future<void> undoLastFinish() async {
     final old = state.requireValue;
     final record = old.undo;
@@ -251,61 +407,44 @@ class RotationStore extends AsyncNotifier<RotationData> {
       }
     }
     await _save(
-      RotationData(
+      old.copyWith(
         last: last,
-        disabled: old.disabled,
         packs: packs,
         packLast: packLast,
-        deferred: old.deferred,
+        clearUndo: true,
       ),
     );
   }
 
   Future<void> deferRoom(String roomId) async {
     final old = state.requireValue;
-    final today = dayNumber(ref.read(clockProvider)());
     await _save(
-      RotationData(
-        last: old.last,
-        disabled: old.disabled,
-        packs: old.packs,
-        packLast: old.packLast,
-        deferred: {...old.deferred, roomId: today},
-        undo: old.undo,
-      ),
+      old.copyWith(deferred: {...old.deferred, roomId: _today}),
     );
   }
 
   Future<void> undeferRoom(String roomId) async {
     final old = state.requireValue;
     await _save(
-      RotationData(
-        last: old.last,
-        disabled: old.disabled,
-        packs: old.packs,
-        packLast: old.packLast,
-        deferred: {...old.deferred}..remove(roomId),
-        undo: old.undo,
-      ),
+      old.copyWith(deferred: {...old.deferred}..remove(roomId)),
     );
   }
 
   Future<void> reset(Room room) async {
     final old = state.requireValue;
-    // A reset checklist has no ticks left, so it has no ticked days left
-    // either: keeping them would leave the week line counting a tick the list
-    // no longer shows.
     final ids = {for (final task in room.tasks) task.id};
     await _save(
-      RotationData(
-        last: old.last,
-        disabled: old.disabled,
+      old.copyWith(
         packs: {...old.packs}..remove(room.id),
         packLast: {...old.packLast}..removeWhere((id, _) => ids.contains(id)),
-        deferred: old.deferred,
-        undo: old.undo,
       ),
     );
+  }
+
+  /// Wipe everything local (settings reset, confirmed by the user first).
+  Future<void> resetAll() async {
+    await ref.read(prefsProvider).remove(storageKey);
+    if (ref.mounted) state = const AsyncData(RotationData());
   }
 }
 
@@ -433,4 +572,144 @@ List<Plan> recommend({
     return recency != 0 ? recency : a.$4.compareTo(b.$4);
   });
   return plans.map((e) => e.$1).toList(growable: false);
+}
+
+// ---------------------------------------------------------------------------
+// 1.1 engine: dirtiness, one-task picking, streak, family race.
+// ---------------------------------------------------------------------------
+
+/// How dirty a task is: elapsed / its own interval. Never done counts as
+/// mostly dirty, not fully, so a new home does not read as 0% clean.
+double dirtiness(RotationData data, Chore task, int today) {
+  final day = data.last[task.id];
+  if (day == null) return 0.7;
+  final elapsed = today - day;
+  if (elapsed <= 0) return 0;
+  final ratio = elapsed / task.repeatDays;
+  return ratio > 1.5 ? 1.5 : ratio;
+}
+
+double roomCleanliness(RotationData data, Room room, int today) {
+  if (room.tasks.isEmpty) return 1;
+  var dirt = 0.0;
+  for (final t in room.tasks) {
+    final d = dirtiness(data, t, today);
+    dirt += d > 1 ? 1 : d;
+  }
+  return 1 - dirt / room.tasks.length;
+}
+
+/// Whole-home cleanliness 0..1 over the rooms the user actually has.
+double homeCleanliness(
+  RotationData data,
+  List<Room> rooms,
+  int today, {
+  Set<String>? allowedIds,
+}) {
+  final routine = rooms
+      .where(
+        (r) =>
+            r.routine &&
+            !data.disabled.contains(r.id) &&
+            (allowedIds == null || allowedIds.contains(r.id)),
+      )
+      .toList();
+  if (routine.isEmpty) return 1;
+  var sum = 0.0;
+  for (final r in routine) {
+    sum += roomCleanliness(data, r, today);
+  }
+  return sum / routine.length;
+}
+
+class PickedTask {
+  const PickedTask(this.room, this.task);
+  final Room room;
+  final Chore task;
+}
+
+/// The one task to do now: dirtiest first, fitting the chosen minutes and
+/// (for a 5-minute day) light effort. Skipped-today tasks sit out.
+PickedTask? pickNextTask({
+  required List<Room> rooms,
+  required RotationData data,
+  required int today,
+  required int budgetMinutes,
+  Set<String> exclude = const {},
+}) {
+  final candidates = <(PickedTask, double)>[];
+  for (final room in rooms) {
+    if (!room.routine || data.disabled.contains(room.id)) continue;
+    for (final task in room.tasks) {
+      if (exclude.contains(task.id)) continue;
+      if (data.skipped[task.id] == today) continue;
+      final dirt = dirtiness(data, task, today);
+      if (dirt < 0.34) continue; // still clean enough; leave it alone
+      candidates.add((PickedTask(room, task), dirt));
+    }
+  }
+  if (candidates.isEmpty) return null;
+  candidates.sort((a, b) {
+    final fitsA = a.$1.task.minutes <= budgetMinutes ? 0 : 1;
+    final fitsB = b.$1.task.minutes <= budgetMinutes ? 0 : 1;
+    if (fitsA != fitsB) return fitsA - fitsB;
+    if (budgetMinutes <= 5) {
+      final e = a.$1.task.effort.compareTo(b.$1.task.effort);
+      if (e != 0 && (b.$2 - a.$2).abs() < 0.25) return e;
+    }
+    final d = b.$2.compareTo(a.$2);
+    if (d != 0) return d;
+    return a.$1.task.minutes.compareTo(b.$1.task.minutes);
+  });
+  return candidates.first.$1;
+}
+
+/// Guest plan: entry/living, guest bath, kitchen — in that order, one task
+/// at a time, skipping what is already ticked in those packs.
+List<PickedTask> guestPlan(List<Room> rooms, RotationData data) {
+  const order = ['guest_entry', 'guest_bath', 'guest_kitchen'];
+  final out = <PickedTask>[];
+  for (final id in order) {
+    for (final room in rooms) {
+      if (room.id != id) continue;
+      final done = data.packs[room.id] ?? const <String>{};
+      for (final task in room.tasks) {
+        if (!done.contains(task.id)) out.add(PickedTask(room, task));
+      }
+    }
+  }
+  return out;
+}
+
+/// Forgiving streak: one missed day per week is frozen automatically.
+(int, int?) nextStreak(RotationData data, int today) {
+  final last = data.lastActiveDay;
+  if (last == null) return (1, data.freezeWeek);
+  if (last == today) return (data.streak < 1 ? 1 : data.streak, data.freezeWeek);
+  if (today - last == 1) return (data.streak + 1, data.freezeWeek);
+  final week = today ~/ 7;
+  if (today - last == 2 && data.freezeWeek != week) {
+    return (data.streak + 1, week); // frozen day bridges the gap
+  }
+  return (1, data.freezeWeek);
+}
+
+/// Points per member in the last 7 days (the weekly race).
+Map<String, int> weeklyPoints(RotationData data, int today) {
+  final out = <String, int>{};
+  for (final c in data.log) {
+    if (today - c.day < 7 && c.member.isNotEmpty) {
+      out[c.member] = (out[c.member] ?? 0) + c.points;
+    }
+  }
+  return out;
+}
+
+int totalPoints(RotationData data) =>
+    data.log.fold(0, (sum, c) => sum + c.points);
+
+/// Whose turn today is, rotating by day. Null when solo.
+String? turnToday(RotationData data, int today) {
+  if (data.members.isEmpty) return null;
+  return data.members[today % data.members.length];
 }

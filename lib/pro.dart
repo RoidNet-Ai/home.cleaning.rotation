@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'ads/rewarded_ad.dart';
+import 'ads/fullscreen_ads.dart';
 import 'app_config.dart';
 import 'iap_config.dart';
 import 'rotation.dart';
@@ -31,16 +31,16 @@ class StoreOffer {
 /// assets/checklists.json, so the sheet cannot drift from the content.
 const _benefits = <StoreBenefit>[
   StoreBenefit(
-    en: 'Every room in the rotation: all 10 rooms and their 103 tasks',
-    ar: 'كل غرف الترتيب: الغرف العشر ومهامها الـ١٠٣',
+    en: 'Every room, plus all guest-arrival and move-out plans',
+    ar: 'كل الغرف، وكل خطط الضيوف والانتقال',
   ),
   StoreBenefit(
-    en: 'The six guest-arrival and move-out checklists, 39 more tasks',
-    ar: 'قوائم وصول الضيوف والانتقال الست، و٣٩ مهمة أخرى',
+    en: 'Unlimited family members and detailed stats',
+    ar: 'أعضاء عائلة بلا حد وإحصاءات مفصلة',
   ),
   StoreBenefit(
-    en: 'No ads while Pro is active, and restore on your other devices.',
-    ar: 'بلا إعلانات أثناء تفعيل النسخة الكاملة، مع الاستعادة على أجهزتك الأخرى.',
+    en: 'Remove all ads, and restore on your other devices.',
+    ar: 'إزالة كل الإعلانات، مع الاستعادة على أجهزتك الأخرى.',
   ),
 ];
 
@@ -181,7 +181,9 @@ Future<void> openProOffer(
       ref.read(proOffersProvider).asData?.value ??
       await ref.read(proOffersProvider.future);
   if (!context.mounted) return;
-  if (offers.isEmpty && zoneId == null) return;
+  // Always open: a dead tap when the store has no prices yet (emulator, no
+  // Play account) reads as a broken app. The page shows benefits, the
+  // unavailable message, rewarded unlock and restore.
   await _openOffer(context, offers, zoneId: zoneId);
 }
 
@@ -232,7 +234,19 @@ class PurchaseIntro {
       // If the one-time state cannot be saved, don't interrupt a free flow.
       return;
     }
-    if (context.mounted) await _openOffer(context, offers() ?? [offer]);
+    if (!context.mounted) return;
+    final all = offers() ?? [offer];
+    await _openOffer(context, all);
+    // Muhammad's paywall rule (all apps): closing the first paywall
+    // immediately shows the discount offer with the real discount
+    // products/prices; closing that goes home.
+    if (!context.mounted || proActive()) return;
+    final discounts = all
+        .where((o) => o.id.contains('discount'))
+        .toList(growable: false);
+    if (discounts.isNotEmpty) {
+      await _openOffer(context, discounts);
+    }
   }
 }
 
@@ -348,7 +362,7 @@ class _ProPageState extends ConsumerState<_ProPage> {
     final zoneId = widget.zoneId;
     if (zoneId == null) return;
     setState(() => opening = true);
-    final outcome = await RewardedAdService.show();
+    final outcome = await FullScreenAds.showRewarded();
     if (!mounted) return;
     setState(() => opening = false);
     switch (outcome) {
@@ -393,6 +407,10 @@ class _ProPageState extends ConsumerState<_ProPage> {
             leading: const Icon(Icons.check),
             title: Text(ar ? b.ar : b.en),
           ),
+        if (widget.offers.isEmpty) ...[
+          const SizedBox(height: 12),
+          Text(l.proError, style: Theme.of(context).textTheme.bodyLarge),
+        ],
         const SizedBox(height: 12),
         RadioGroup<String>(
           groupValue: selectedId,

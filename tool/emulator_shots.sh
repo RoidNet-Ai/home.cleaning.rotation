@@ -120,109 +120,32 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
   adb shell settings put global "$s" 0 || true
 done
 adb shell wm size || true
-adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell settings put global anr_show_background 0 || true
-
 echo "installing"
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
-
 echo "launching"
 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
 sleep 12
-
 LOC="${CAPTURE_LOCALE:-en}"
 if [ "$LOC" = "ar" ]; then
-  L_HOME='وقت للتنظيف'; L_TEN='دقائق'; L_TWENTY='٢٠'; L_FORTY='٤٠'
-  L_CHOICE='لأي غرض'; L_ROTATION='التنظيف الدوري'; L_PACKS='قوائم للمناسبات'
-  L_ROOMS='غرف بيتك'; L_PLAN='خطتك لليوم'; L_FINISH='إنهاء تنظيف اليوم'
-  L_DONE='انتهيت لليوم'; L_START='العودة إلى البداية'; L_PACKPAGE='لأي مناسبة'
-  L_SETTINGS='الإعدادات'; L_PRIVACY='خصوصية التطبيق'; L_OTHER='اقترح غرفة أخرى'
+  L_HOME='بيتك نظيف'; L_START='ابدأ'; L_DONE='^تم$'; L_GREAT='أحسنت'
+  L_FINISH='أنهِ لليوم'; L_GUESTS='ضيوف جايين'; L_WHEN='متى جايين'
+  L_ROOMS='^الغرف$'; L_FAMILY='^العائلة$'; L_SETTINGS='^الإعدادات$'
+  L_UPGRADE='الترقية إلى Pro'; L_MIN='١٥ د'
 else
-  L_HOME='How much time'; L_TEN='^10 minutes$'; L_TWENTY='^20 minutes$'; L_FORTY='^40 minutes$'
-  L_CHOICE='What are you cleaning for'; L_ROTATION='Routine rotation'; L_PACKS='Cleaning packs'
-  L_ROOMS='Your rooms'; L_PLAN='YOUR PLAN FOR TODAY'; L_FINISH='Finish for today'
-  L_DONE='Done for today'; L_START='Back to start'; L_PACKPAGE='What are you getting ready for'
-  L_SETTINGS='Settings'; L_PRIVACY='App privacy'; L_OTHER='Suggest another room'
+  L_HOME='Your home is'; L_START='Start — one task'; L_DONE='^Done$'; L_GREAT='Great job'
+  L_FINISH='Finish for today'; L_GUESTS='Guests are coming'; L_WHEN='When are they coming'
+  L_ROOMS='^Rooms$'; L_FAMILY='^Family$'; L_SETTINGS='^Settings$'
+  L_UPGRADE='Upgrade to Pro'; L_MIN='15 min'
 fi
-
-# 1. The home, with a week of cleaning behind it.
-wait_node "$L_HOME" 240
-sleep 2
-shot 01-home
-
-# 2. The time question, opened from the home.
-tapw "$L_TEN" 0.2 0.35 4
-wait_node "$L_CHOICE" 90
-sleep 2
-shot 02-time
-
-# 3. A room's plan, with part of the session already ticked.
-tapw "$L_ROTATION" 0.5 0.35 4
-wait_node "$L_PLAN" 90
-sleep 2
-tapbox 0 2
-tapbox 1 2
-sleep 1
-shot 03-plan
-
-# 4. Finishing the session.
-tapw "$L_FINISH" 0.5 0.12 4
-wait_node "$L_DONE" 90
-sleep 2
-shot 04-done
-
-# 5. The ready-made checklists, one of them under way.
-tapw "$L_START" 0.5 0.45 4
-wait_node "$L_HOME" 90
-tapw "$L_FORTY" 0.8 0.35 4
-wait_node "$L_CHOICE" 90
-tapw "$L_PACKS" 0.5 0.5 4
-wait_node "$L_PACKPAGE" 90
-sleep 2
-shot 05-packs
-
-# 6. Which rooms join the rotation.
-back 2
-wait_node "$L_CHOICE" 90
-tapw "$L_ROOMS" 0.5 0.62 4
-wait_node "$L_ROOMS" 90
-sleep 2
-shot 06-rooms
-
-# 7. Settings.
-back 2
-wait_node "$L_CHOICE" 90
-tapw "$L_SETTINGS" 0.93 0.1 4
-wait_node "$L_SETTINGS" 90
-sleep 2
-shot 07-settings
-
-# 8. The privacy page the listing links to.
-tapw "$L_PRIVACY" 0.5 0.72 4
-wait_node "$L_PRIVACY" 90
-sleep 2
-shot 08-privacy
-
-# 9. A second room's plan: the rotation, one room further on.
-back 3
-back 2
-wait_node "$L_CHOICE" 90
-tapw "$L_ROTATION" 0.5 0.35 4
-wait_node "$L_PLAN" 90
-sleep 2
-tapw "$L_OTHER" 0.5 0.12 4
-wait_node "$L_PLAN" 90
-sleep 2
-shot 09-plan-next
-
-# 10. A longer block of time suggests a different room.
-back 2
-wait_node "$L_CHOICE" 90
-back 2
-wait_node "$L_HOME" 90
-tapw "$L_TWENTY" 0.5 0.35 4
-wait_node "$L_CHOICE" 90
-sleep 2
-shot 10-time-long
-
+wait_node "$L_HOME" 240; sleep 2; shot 01-home
+tapw "$L_START" 0.5 0.65 4; sleep 2; shot 02-task
+tapw "$L_DONE" 0.5 0.85 4; wait_node "$L_GREAT" 60 || true; sleep 1; shot 03-celebration
+tapw "$L_FINISH" 0.5 0.62 4; sleep 3; back 2; wait_node "$L_HOME" 60 || true; shot 04-home-after
+tapw "$L_GUESTS" 0.5 0.75 4; wait_node "$L_WHEN" 60 || true; sleep 1; shot 05-guests
+back 2; tapw "$L_ROOMS" 0.37 0.95 4; sleep 2; shot 06-rooms
+adb shell input swipe 540 1800 540 700 400; sleep 2; shot 07-rooms-locked
+tapw "$L_FAMILY" 0.62 0.95 4; sleep 2; shot 08-family
+tapw "$L_SETTINGS" 0.87 0.95 4; sleep 2; shot 09-settings
+tapw "$L_UPGRADE" 0.5 0.45 5; sleep 2; shot 10-paywall
 echo "done"; ls -la "$out"

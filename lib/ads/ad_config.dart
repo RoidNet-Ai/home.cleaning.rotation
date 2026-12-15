@@ -20,8 +20,8 @@ class AdConfig {
   static const String iosAppId = 'ca-app-pub-1953373847953177~3941009655';
 
   /// The five usual units of each record, live-verified in AdMob
-  /// 2026-12-15 (run 49543406652). Banner and Rewarded are wired in the
-  /// app; Interstitial/App-open/Native exist for the fleet set.
+  /// 2026-12-15 (run 49543406652). Banner, Rewarded, Interstitial and App-open are wired;
+  /// Native is deferred (see docs/competitor-study.md).
   static const String androidBannerUnitId =
       'ca-app-pub-1953373847953177/2442601864';
   static const String iosBannerUnitId =
@@ -65,6 +65,12 @@ class AdConfig {
 
   static String get interstitialUnitId =>
       isIos ? iosInterstitialUnitId : androidInterstitialUnitId;
+
+  static String get appOpenUnitId =>
+      isIos ? iosAppOpenUnitId : androidAppOpenUnitId;
+
+  static String get nativeUnitId =>
+      isIos ? iosNativeUnitId : androidNativeUnitId;
 
   /// True only when every identifier this app uses is a real one.
   static bool get isConfigured =>

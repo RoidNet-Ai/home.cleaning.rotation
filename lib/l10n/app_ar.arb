@@ -219,5 +219,190 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tabHome": "الرئيسية",
+  "tabRooms": "الغرف",
+  "tabFamily": "العائلة",
+  "tabSettings": "الإعدادات",
+  "homeClean": "بيتك نظيف بنسبة {pct}٪",
+  "@homeClean": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "startNowBig": "ابدأ — مهمة واحدة",
+  "guestsComing": "ضيوف جايين",
+  "streakDays": "سلسلة {n} يوم",
+  "@streakDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsLabel": "{n} نقطة",
+  "@pointsLabel": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "todayTurn": "اليوم دور {name}",
+  "@todayTurn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseMinutes": "كم عندك وقت؟",
+  "min5": "٥ د",
+  "min15": "١٥ د",
+  "min30": "٣٠ د",
+  "allClean": "بيتك يلمع",
+  "allCleanBody": "لا شيء يحتاجك الآن. عُد لاحقًا.",
+  "taskDone": "تم",
+  "taskSkip": "تخطي",
+  "taskLater": "لاحقًا",
+  "celebrate": "أحسنت! +{n} نقطة",
+  "@celebrate": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNowClean": "بيتك الآن نظيف بنسبة {pct}٪",
+  "@homeNowClean": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "nextTask": "مهمة أخرى",
+  "finishDay": "أنهِ لليوم",
+  "guestTitle": "ضيوف جايين",
+  "guestWhen": "متى جايين؟",
+  "guestInHour": "بعد ساعة",
+  "guestTomorrow": "بكرة",
+  "guestReady": "بيتك جاهز للضيوف",
+  "guestStart": "ابدأ خطة الضيوف",
+  "onbRooms": "ما هي غرف بيتك؟",
+  "onbRoomsHint": "اضغط الغرف الموجودة عندك.",
+  "onbMinutes": "كم دقيقة باليوم؟",
+  "onbMinutesHint": "قليل كل يوم أفضل من كثير نادرًا.",
+  "onbFamily": "مين يساعدك؟",
+  "onbFamilyHint": "أضف الأسماء مفصولة بفواصل. يمكنك التخطي.",
+  "onbFamilyHintField": "مثال: سارة، عمر",
+  "onbReminder": "متى نذكّرك؟",
+  "onbReminderHint": "تنبيه واحد لطيف باليوم. يمكنك التخطي.",
+  "skip": "تخطي",
+  "letsGo": "هيّا نبدأ",
+  "noReminder": "بدون تذكير",
+  "roomsTitle": "غرف بيتك",
+  "cleanPct": "نظيفة {pct}٪",
+  "@cleanPct": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "lockedRoom": "مقفلة",
+  "watchToOpen": "شاهد فيديو — تفتح ليوم",
+  "openWithPro": "افتح مع Pro",
+  "packsTitle": "خطط الضيوف والانتقال",
+  "freeBadge": "مجاني",
+  "familyTitle": "العائلة",
+  "weeklyRace": "سباق هذا الأسبوع",
+  "addMember": "أضف اسمًا",
+  "memberName": "الاسم",
+  "sharePlan": "شارك خطة اليوم",
+  "sharePlanText": "تنظيف اليوم: {task} ({room}، {minutes} دقيقة). ١٥ دقيقة تكفي!",
+  "@sharePlanText": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      },
+      "room": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "youLabel": "أنت",
+  "statsPro": "الإحصاءات المفصلة ضمن Pro",
+  "removeMember": "حذف",
+  "rateApp": "قيّم التطبيق",
+  "feedback": "ملاحظات واقتراحات",
+  "shareApp": "شارك التطبيق",
+  "ourApps": "تطبيقاتنا",
+  "whatsappChannel": "قناتنا على واتساب",
+  "privacyOptions": "إعدادات الخصوصية (الإعلانات)",
+  "proStatus": "Pro مفعّل",
+  "proUpgrade": "الترقية إلى Pro",
+  "resetData": "تصفير كل البيانات",
+  "resetDataBody": "سيحذف هذا غرفك ونقاطك وسلسلتك وأسماء العائلة من هذا الجهاز. لا يمكن التراجع.",
+  "resetYes": "نعم، صفّر",
+  "developerCard": "من تطوير RoidNet",
+  "website": "roidnet.com",
+  "whatsapp": "واتساب",
+  "versionLabel": "الإصدار {v}",
+  "@versionLabel": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackSubject": "ملاحظات تطبيق تنظيف البيت",
+  "shareAppText": "١٥ دقيقة تكفي — مهمة تنظيف واحدة كل مرة، وضيوفك ما يفاجئونك. {url}",
+  "@shareAppText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardedConfirmTitle": "تشاهد فيديو قصير؟",
+  "rewardedConfirmBody": "يفتح هذا ليوم كامل، مجانًا.",
+  "watchNow": "شاهد",
+  "adLoading": "جارٍ تحميل الفيديو…",
+  "adFailed": "لا يوجد فيديو الآن. جرّب بعد قليل.",
+  "reminderAt": "تذكير يومي الساعة {time}",
+  "@reminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOff": "التذكير اليومي متوقف",
+  "change": "تغيير",
+  "effortLight": "خفيفة",
+  "effortMedium": "متوسطة",
+  "effortHeavy": "ثقيلة",
+  "guestProgress": "خطوة {a} من {b}",
+  "@guestProgress": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "moveOut": "خطط الانتقال",
+  "continueFreeShort": "تابع مجانًا",
+  "proBenefits1": "كل الغرف وكل خطط الضيوف والانتقال",
+  "proBenefits2": "أعضاء عائلة بلا حد وإحصاءات مفصلة",
+  "proBenefits3": "إزالة كل الإعلانات، مع الاستعادة على أجهزتك الأخرى",
+  "firstTaskHint": "مهمتك الأولى جاهزة — بلا حساب وبلا تعقيد."
 }
