@@ -10,7 +10,7 @@ import 'ads_init.dart';
 
 /// Adaptive banner that sits directly ABOVE the bottom navigation bar.
 /// Collapses to zero height until an ad actually loads (no blank box),
-/// retries with exponential backoff 2s -> 64s on no-fill, and disappears
+/// retries with exponential backoff 2s -> 30s on no-fill, and disappears
 /// entirely for Pro.
 class BannerAdBar extends StatefulWidget {
   const BannerAdBar({super.key});
@@ -64,8 +64,20 @@ class _BannerAdBarState extends State<BannerAdBar> {
     await _load();
   }
 
+  bool get _routeCurrent => ModalRoute.of(context)?.isCurrent ?? true;
+
   Future<void> _load() async {
     if (_loading || !mounted) return;
+    if (!_routeCurrent) {
+      // A covered shell banner must not compete with the visible page's
+      // banner for the same unit (double requests -> throttling/no-fill,
+      // so neither appeared). Wait until this route is on top again.
+      _retryTimer?.cancel();
+      _retryTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted && !ProStore.instance.pro && !_loaded) _load();
+      });
+      return;
+    }
     _loading = true;
     // Fixed standard banner (320x50): always fully visible above the slim
     // bottom bar, never a tall adaptive creative eating the screen or
@@ -94,7 +106,7 @@ class _BannerAdBarState extends State<BannerAdBar> {
           if (identical(_ad, ad)) _ad = null;
           if (mounted) setState(() => _loaded = false);
           final wait = _retrySeconds;
-          _retrySeconds = wait >= 64 ? 64 : wait * 2;
+          _retrySeconds = wait >= 30 ? 30 : wait * 2;
           _retryTimer?.cancel();
           _retryTimer = Timer(Duration(seconds: wait), () {
             if (mounted && !ProStore.instance.pro) _load();
@@ -122,7 +134,9 @@ class _BannerAdBarState extends State<BannerAdBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (ProStore.instance.pro) return const SizedBox.shrink();
+    if (ProStore.instance.pro || !_routeCurrent) {
+      return const SizedBox.shrink();
+    }
     final ad = _ad;
     if (!_loaded || ad == null) return const SizedBox.shrink();
     return Container(
