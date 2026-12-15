@@ -1,76 +1,37 @@
-# Store record: Room-by-Room Cleaning
+# Store record: Room-by-Room Cleaning (home.cleaning.rotation)
 
-Written 14 Dec 2026. This is the answer sheet for Play Console and App Store Connect. Nothing here is uploaded automatically, and the listing copy is in `fastlane/metadata/`.
+Updated 2026-12-15. Copy-ready answers for every store field; API-fillable fields are filled by the workflows in this repo and verified by read-back. Listing copy lives in `fastlane/metadata/`.
 
-## Category
-
-- Google Play: **Lifestyle**
-- App Store: **Lifestyle** (primary). No secondary category.
-
-## Links the listing carries
-
-- Privacy policy URL: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html
-- Terms of use URL: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html
-- Both are the RoidNet policy pages, English and Arabic on one page, written for these ten apps. The older pages on roidnet.com are no longer linked from anything here.
+## Identity
+- Package/bundle: `com.roidnet.home.cleaning.rotation`
+- Version: 1.0.0+3 (Apple version 1.0, build 3)
+- Category: Lifestyle (Play + Apple primary; no Apple secondary)
+- Copyright (Apple): `2026 RoidNet`
+- Contact: info@roidnet.com · +905510185488 · https://roidnet.com/
+- Privacy: https://roidnet.com/links/app-privacy.html
+- Terms of Use (EULA): https://roidnet.com/links/app-terms.html
+- Apple release type: MANUAL. Availability: all territories.
 
 ## Ads and purchases
+- Contains ads: yes (Google AdMob banner + rewarded; UMP consent before SDK start; non-personalized where required). Pro removes ads.
+- In-app purchases: yes, six products, one Pro entitlement:
+  pro_weekly $1.99/week, pro_monthly $3.99/month, pro_yearly $19.99/year,
+  pro_yearly_discount $12.99/year, pro_lifetime $49.99, pro_lifetime_discount $29.99 (USD base; stores localize).
+- Free tier: 4/10 rooms (46 tasks) + 2/6 checklists (12 tasks) = 58/142 tasks. Rewarded ad opens one more room/checklist for 24 hours.
 
-- Contains ads: **yes**. The app id and banner unit are in `lib/ads/ad_config.dart`, and the SDK starts on launch behind Google's UMP consent form.
-- In-app purchases: **no**. Nothing can be bought in this build. The pro offer UI exists, but its catalogue is empty, so no paywall and no locked tile is ever shown.
-- Every answer below about the advertising identifier is the ads-on set. This app has no ads-off state.
+## Google Play declarations
+- Content rating (IARC): all content questions No; digital purchases Yes; contains ads Yes. Expected Everyone.
+- Target audience: 18+ / general adult household audience; not directed at children; no Families program.
+- Data safety: Advertising ID collected+shared with Google (AdMob) for advertising/marketing, optional where consent applies; approximate location collected+shared with Google for advertising (AdMob); purchase history collected+shared with RevenueCat/Google for app functionality (entitlement). No personal info, messages, photos, files, contacts, health, browsing or precise location. Encrypted in transit: yes. Deletion request: info@roidnet.com; on-device schedule can be cleared in app settings/device storage.
+- Ads declaration: contains ads yes. App access: all functionality available without account/login (free tier + rewarded unlock; Pro via store purchase).
+- Government/financial/health declarations: none apply.
 
-## Google Play content rating (IARC questionnaire)
+## Apple declarations
+- Age rating: 4+ (all questionnaire items None/No; no unrestricted web access, no UGC).
+- App Privacy: Device ID collected, linked to user? No — used for third-party advertising and analytics via AdMob/RevenueCat; Coarse Location collected for third-party advertising (AdMob); Purchase History collected for app functionality (RevenueCat entitlement). Tracking: yes per PrivacyInfo.xcprivacy (googleads.g.doubleclick.net, pagead2.googlesyndication.com) — declare tracking consistently with the privacy manifest.
+- Content rights: does not use third-party content (original task text).
+- Export compliance: no non-exempt encryption (standard HTTPS only).
+- Sign-in: none. Demo account: not required.
 
-Every content question is "No". The app ships no user-generated content, no user-to-user interaction, no third-party web browsing, no violence, no sexual content, no profanity, no drugs and no gambling.
-
-| Question | Answer |
-| --- | --- |
-| Violence (cartoon, realistic, blood) | No |
-| Sexuality, nudity, suggestive content | No |
-| Profanity or crude humour | No |
-| Controlled substances (drugs, alcohol, tobacco) | No |
-| Gambling (real or simulated) | No |
-| User-generated content, or users interacting | No |
-| Shares the user's location | No |
-| Shares personal information | No |
-| Digital purchases | No |
-| Contains ads | Yes |
-
-## App Store age rating
-
-The app rates **4+**.
-
-| Question | Answer |
-| --- | --- |
-| Cartoon or fantasy violence | None |
-| Realistic violence | None |
-| Prolonged graphic or sadistic realistic violence | None |
-| Profanity or crude humour | None |
-| Mature or suggestive themes | None |
-| Horror or fear themes | None |
-| Medical or treatment information | None |
-| Alcohol, tobacco or drug use | None |
-| Simulated gambling | None |
-| Sexual content or nudity | None |
-| Graphic sexual content and nudity | None |
-| Gambling and contests | None |
-| Unrestricted web access | None |
-| User-generated content | None |
-
-## Data safety (Play) and App Privacy (Apple)
-
-In short:
-
-- Advertising ID: collected **yes**, shared **yes** with Google (AdMob), purpose advertising or marketing, optional yes where consent is required (the app runs Google's UMP consent form before the SDK starts).
-- Everything else: not collected. No location, personal info, messages, photos or videos, audio, files, calendar, contacts, health, web browsing, app activity, crash logs or in-app search history.
-- Data is encrypted in transit: **yes**.
-- Users can request deletion: **yes**, by writing to info@roidnet.com; the app's own data can be cleared on the device.
-
-Apple's App Privacy, same state:
-
-- Identifiers > Device ID: collected, used for **third-party advertising**.
-- **Tracking: no.** No app in this fleet asks for tracking permission: `NSUserTrackingUsageDescription` may still sit in `Info.plist`, but nothing requests authorisation, so the advertising identifier is never used for tracking across apps. If a request is added later, this answer changes to yes.
-
-## What this document does not prove
-
-It is a reading of the source, the manifests and the app's own data on 14 Dec 2026. No network capture has been made on a device, and the Data safety form itself is filled by hand.
+## Pricing study (2026-12-15)
+Direct competitors (US App Store): Sweepy $3.99/mo, $19.99/yr; Tody $9.99/yr solo; Spotless $1.99/mo, $9.99/yr, $49.99 lifetime; Home Routines $1.99/mo, $19.99/yr; FlyLady $1.99/wk, $3.99/mo, $37.99/yr; Nipto $1.99/mo, $12.99/yr. Category yearly ceiling is low; our edge is ready EN/AR content (142 tasks). Adopted best-value set above: yearly matches the $19.99 ceiling, discounted yearly $12.99 is the paywall hero, lifetime matches Spotless $49.99 with a $29.99 discount option. Before: no products existed in Play/Apple/RevenueCat.

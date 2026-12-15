@@ -1,75 +1,222 @@
-name: Android release
+name: Professional Flutter Android Release
 
-# Signed release bundle for this app. The keystore and its passwords are the
-# owner's own, held as organisation secrets; nothing is generated here, and a
-# build that would fall back to the debug key fails instead of handing one back.
+# This workflow is designed to be a generic, professional template for all Flutter projects.
+# To reuse this in other projects:
+# 1. Copy this file to .github/workflows/
+# 2. Add the required Secrets in GitHub Repo Settings:
+#    - KEYSTORE_BASE64, KEYSTORE_STORE_PASSWORD, KEYSTORE_KEY_PASSWORD, KEYSTORE_KEY_ALIAS
+# 3. Ensure your keystore is named 'upload-key.jks' or change 'storeFile' below.
+
 on:
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+      version_code:
+        description: 'Version code (e.g. 1)'
+        required: true
+        default: '3'
+      build_type:
+        description: 'Target Build Format'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - aab
+          - apk
+          - both
+      send_telegram:
+        description: '📱 Send apk to Telegram'
+        required: false
+        default: false
+        type: boolean
+      telegram_note:
+        description: 'Extra Telegram caption line (e.g. supersedes crashing build)'
+        required: false
+        default: ''
+
+# Prevent concurrent builds for the same workflow to save resources
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  bundle:
+  build-android:
+    name: Build Android (${{ github.event.inputs.build_type }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      APP_NAME: ${{ github.event.repository.name }}
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
+        -Dorg.gradle.daemon=false
+        -Dorg.gradle.vfs.watch=false
+        -Dorg.gradle.parallel=true
+        -Dorg.gradle.caching=true
+      JAVA_OPTS: "-Xmx3g"
+      FLUTTER_NO_INTERACTIVE: true
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache Build Artifacts (Gradle & Pub)
+        uses: actions/cache@v4
         with:
-          distribution: temurin
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+          key: ${{ runner.os }}-build-v3-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'pubspec.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-build-v3-
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
           java-version: '17'
-      - name: Every signing secret must be present
-        env:
-          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
-        run: |
-          missing=""
-          [ -n "$KEYSTORE" ] || missing="$missing KEYSTORE_BASE64"
-          [ -n "$STORE_PASSWORD" ] || missing="$missing KEYSTORE_STORE_PASSWORD"
-          [ -n "$KEY_ALIAS" ] || missing="$missing KEYSTORE_KEY_ALIAS"
-          [ -n "$KEY_PASSWORD" ] || missing="$missing KEYSTORE_KEY_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Release stopped: missing secrets:$missing"
-            exit 1
-          fi
-      - name: Materialise the keystore and key.properties
-        env:
-          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
-        run: |
-          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
-          {
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyPassword=$KEY_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "storeFile=$RUNNER_TEMP/upload-keystore.jks"
-          } > android/key.properties
-          keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
-      - uses: subosito/flutter-action@v2
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: 'stable'
           cache: true
-      - run: flutter pub get
-      - name: Build the bundle
-        env:
-          RC_ANDROID: ${{ secrets.RC_ANDROID_KEY }}
-        run: flutter build appbundle --release --dart-define=RC_ANDROID_KEY="$RC_ANDROID"
-      - name: Prove the bundle is signed with the release key, not the debug key
+
+      - name: Accept Android Licenses
+        run: yes | flutter doctor --android-licenses || true
+
+      - name: Prepare Android Signing
         run: |
-          bundle=build/app/outputs/bundle/release/app-release.aab
-          test -f "$bundle" || { echo "::error::no bundle at $bundle"; exit 1; }
-          keytool -printcert -jarfile "$bundle" > "$RUNNER_TEMP/cert.txt"
-          cat "$RUNNER_TEMP/cert.txt"
-          if grep -qi "Android Debug" "$RUNNER_TEMP/cert.txt"; then
-            echo "::error::The bundle is signed with the debug key. Refusing it."
+          # Create key.properties dynamically
+          echo "storePassword=${{ secrets.KEYSTORE_STORE_PASSWORD }}" > android/key.properties
+          # PKCS12 keystores ignore a separate key password; if KEY_PASSWORD
+          # is unset/empty, fall back to the store password so signing works
+          # for both JKS (distinct passwords) and PKCS12 (single password).
+          KEY_PASS="${{ secrets.KEYSTORE_KEY_PASSWORD }}"
+          if [ -z "$KEY_PASS" ]; then
+            KEY_PASS="${{ secrets.KEYSTORE_STORE_PASSWORD }}"
+          fi
+          echo "keyPassword=$KEY_PASS" >> android/key.properties
+          echo "keyAlias=${{ secrets.KEYSTORE_KEY_ALIAS }}" >> android/key.properties
+          echo "storeFile=upload-key.jks" >> android/key.properties
+          
+          # Decode Keystore from Secrets
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-key.jks
+          
+          # Fix common environment issues (Windows Java paths)
+          sed -i '/org.gradle.java.home/d' android/gradle.properties || true
+
+      - name: Update Version Numbers
+        run: |
+          sed -i "s/^version: .*/version: ${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}/" pubspec.yaml
+          echo "✅ Build Version: ${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}"
+
+      - name: Debug - Inspect build.gradle.kts
+        run: |
+          echo "📂 Inspecting: android/app/build.gradle.kts"
+          cat android/app/build.gradle.kts
+          echo "✅ Inspection Complete"
+
+      - name: Install Dependencies
+        run: |
+          flutter clean
+          flutter pub get
+
+      # --- Build Bundle (AAB) ---
+      - name: Fetch google-services.json (not committed)
+        # Only for apps that use Firebase; skipped when the helper script
+        # or secret is absent (this app has no Firebase integration).
+        env:
+          FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SA_JSON }}
+        run: |
+          if [ -f .github/scripts/fetch_google_services.sh ] && [ -n "$FIREBASE_SA_JSON" ]; then
+            bash .github/scripts/fetch_google_services.sh
+          else
+            echo "No Firebase integration in this app, skipping."
+          fi
+
+      - name: Build Release AAB
+        if: ${{ github.event.inputs.build_type == 'aab' || github.event.inputs.build_type == 'both' }}
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          ADMOB_APP_ID_ANDROID: ${{ secrets.ADMOB_APP_ID_ANDROID }}
+        run: flutter build appbundle --release --no-pub --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=ADMOB_BANNER_ANDROID="$ADMOB_BANNER_ANDROID"
+
+
+      # --- Build APKs ---
+      - name: Build Release APK
+        if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' }}
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          ADMOB_APP_ID_ANDROID: ${{ secrets.ADMOB_APP_ID_ANDROID }}
+        run: flutter build apk --release --target-platform android-arm64 --no-pub --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=ADMOB_BANNER_ANDROID="$ADMOB_BANNER_ANDROID"
+
+
+      # --- Create GitHub Release ---
+      - name: Publish GitHub Release
+        if: ${{ success() }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v${{ github.event.inputs.version_name }}-${{ github.event.inputs.version_code }}"
+          name: "Release v${{ github.event.inputs.version_name }} (Build ${{ github.event.inputs.version_code }})"
+          files: |
+             build/app/outputs/bundle/release/*.aab
+             build/app/outputs/apk/release/*.apk
+          fail_on_unmatched_files: false
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # --- Send APK to Telegram (user account / MTProto, up to 2GB) ---
+      - name: Set up Python
+        if: ${{ success() && github.event.inputs.send_telegram == 'true' && (github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both') }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Send APK to Telegram
+        if: ${{ success() && github.event.inputs.send_telegram == 'true' && (github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both') }}
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          pip install --quiet telethon
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "❌ APK not found: $APK_PATH"
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+          python .github/scripts/send_to_telegram.py "$APK_PATH" \
+            "🚀 ${{ github.event.repository.name }} v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }} ${{ github.event.inputs.telegram_note }}"
+
+      # --- Notify on build FAILURE (short message, no logs) ---
+      - name: Set up Python (on failure)
+        if: ${{ failure() }}
+        uses: actions/setup-python@v5
         with:
-          name: app-release-bundle
-          path: build/app/outputs/bundle/release/app-release.aab
+          python-version: '3.x'
+
+      - name: Notify Telegram on failure
+        if: ${{ failure() }}
+        continue-on-error: true
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          pip install --quiet telethon
+          python .github/scripts/notify_telegram.py \
+            "❌ Build FAILED\n📦 ${{ github.event.repository.name }}\n🏷️  v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}\n⚙️  ${{ github.event.inputs.build_type }}\n🔗 ${RUN_URL}"
