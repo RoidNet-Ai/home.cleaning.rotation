@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'app_config.dart';
 import 'l10n/app_localizations.dart';
 import 'rotation.dart';
 import 'ui_shared.dart';
@@ -14,8 +19,13 @@ import 'upgrade/pro_store.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Capture builds only: the store set is photographed on a device in the
+  // language of the listing it goes into, and a frame may not open on a
+  // brand-new install. This writes the same preferences a reader would have
+  // after a few ordinary weeks. Every other build starts empty.
+  if (const bool.fromEnvironment('CAPTURE_MODE')) await _seedCapture();
   // Consent and the ads SDK run beside the first frame, never in front of it.
   // start() does not throw: a build that cannot initialise ads runs with them
   // off instead of taking the app down.
@@ -24,6 +34,46 @@ void main() {
   // the app back, and the free rotation keeps working without one.
   unawaited(ProStore.instance.start());
   runApp(const ProviderScope(child: CleaningApp()));
+}
+
+/// The state the store screenshots are taken in: a home that has been cleaned
+/// for a week or two, and the language of the listing. Only reachable from a
+/// build that passes --dart-define=CAPTURE_MODE=true.
+Future<void> _seedCapture() async {
+  const locale = String.fromEnvironment('CAPTURE_LOCALE', defaultValue: 'en');
+  final prefs = SharedPreferencesAsync();
+  await prefs.setString(AppConfig.localeKey, locale == 'ar' ? 'ar' : 'en');
+  await prefs.setString(AppConfig.appearanceKey, 'light');
+  if (await prefs.getString(RotationStore.storageKey) != null) return;
+  final rooms = readRooms(
+    await rootBundle.loadString('assets/checklists.json'),
+  );
+  final today = dayNumber(DateTime.now());
+  final last = <String, int>{};
+  for (final room in rooms.where((r) => r.routine)) {
+    for (final (i, chore) in room.tasks.indexed) {
+      // Spread over the last ten days, so some chores are done today, some are
+      // a few days old and some have come due: the list reads like a week of
+      // ordinary cleaning, not like a test fixture.
+      last[chore.id] = today - ((i * 2) % 10);
+    }
+  }
+  // One checklist under way, so the packs page shows progress and a last date
+  // instead of a column of zeroes.
+  final packs = <String, Set<String>>{};
+  final packLast = <String, int>{};
+  final pack = rooms.where((r) => !r.routine).firstOrNull;
+  if (pack != null) {
+    final done = pack.tasks.take(pack.tasks.length ~/ 2).toList();
+    packs[pack.id] = {for (final task in done) task.id};
+    for (final (i, task) in done.indexed) {
+      packLast[task.id] = today - (i + 1);
+    }
+  }
+  await prefs.setString(
+    RotationStore.storageKey,
+    RotationData(last: last, packs: packs, packLast: packLast).encode(),
+  );
 }
 
 class CleaningApp extends ConsumerStatefulWidget {

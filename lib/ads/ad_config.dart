@@ -30,6 +30,11 @@ class AdConfig {
   /// no tracking declaration.
   static bool nonPersonalized = false;
 
+  /// Capture builds only: the store set is photographed on a device, and a
+  /// live ad is not part of the app a buyer is looking at. The screenshot job
+  /// passes --dart-define=CAPTURE_MODE=true; every other build leaves ads on.
+  static const bool captureMode = bool.fromEnvironment('CAPTURE_MODE');
+
   static bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
   static String get appId => isIos ? iosAppId : androidAppId;
@@ -39,6 +44,7 @@ class AdConfig {
 
   /// True only when every identifier this app uses is a real one.
   static bool get isConfigured =>
+      !captureMode &&
       isReal(androidAppId) &&
       isReal(iosAppId) &&
       isReal(androidBannerUnitId) &&
