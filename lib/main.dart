@@ -359,6 +359,7 @@ class _OnboardingState extends ConsumerState<Onboarding> {
     final titles = [l.onbRooms, l.onbMinutes, l.onbFamily, l.onbReminder];
     final hints = [l.onbRoomsHint, l.onbMinutesHint, l.onbFamilyHint, l.onbReminderHint];
     return Scaffold(
+      bottomNavigationBar: const BannerAdBar(),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
