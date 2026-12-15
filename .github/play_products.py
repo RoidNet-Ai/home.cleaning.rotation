@@ -55,11 +55,11 @@ for suf in ('pro_weekly','pro_monthly','pro_yearly','pro_yearly_discount'):
     if not any(x['regionCode']=='US' for x in regional):
         regional.append({'regionCode':'US','newSubscriberAvailability':True,'price':money(TARGETS[suf])})
     title,desc=TITLES[suf]
-    body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc,'benefits':['Unlock every room and checklist']},{'languageCode':'ar','title':title,'description':desc,'benefits':['Unlock every room and checklist']}],'basePlans':[{'basePlanId':suf.replace('pro_',''),'autoRenewingBasePlanType':{'billingPeriodDuration':PERIODS[suf],'gracePeriodDuration':'P3D','resubscribeState':'RESUBSCRIBE_STATE_ACTIVE'},'regionalConfigs':regional,'otherRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS[suf])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS[suf]*0.92,2),'EUR')),'newSubscriberAvailability':True}}]}
+    body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc,'benefits':['Unlock every room and checklist']},{'languageCode':'ar','title':title,'description':desc,'benefits':['Unlock every room and checklist']}],'basePlans':[{'basePlanId':suf.replace('pro_','').replace('_','-'),'autoRenewingBasePlanType':{'billingPeriodDuration':PERIODS[suf],'gracePeriodDuration':'P3D','resubscribeState':'RESUBSCRIBE_STATE_ACTIVE'},'regionalConfigs':regional,'otherRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS[suf])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS[suf]*0.92,2),'EUR')),'newSubscriberAvailability':True}}]}
     r=s.post(B+'/subscriptions',params={'productId':pid,'regionsVersion.version':'2026/01'},json=body)
     print('CREATE_SUB',pid,r.status_code,r.text[:1000]); ok=ok and r.ok
     if r.ok:
-        bp_id=suf.replace('pro_','')
+        bp_id=suf.replace('pro_','').replace('_','-')
         r=s.post(f'{B}/subscriptions/{pid}/basePlans/{bp_id}:activate',json={})
         print(' ACTIVATE',bp_id,r.status_code,r.text[:500]); ok=ok and r.ok
 for suf in ('pro_lifetime','pro_lifetime_discount'):
@@ -76,11 +76,12 @@ for suf in ('pro_lifetime','pro_lifetime_discount'):
     if not any(x['regionCode']=='US' for x in regional):
         regional.append({'regionCode':'US','price':money(TARGETS[suf]),'availability':'AVAILABILITY_AVAILABLE'})
     title,desc=TITLES[suf]
-    body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':title,'description':desc}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS[suf])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS[suf]*0.92,2),'EUR')),'availability':'AVAILABILITY_AVAILABLE'}}]}
-    r=s.post(B+'/oneTimeProducts',params={'productId':pid,'regionsVersion.version':'2026/01'},json=body)
+    body={'packageName':pkg,'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':title,'description':desc}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS[suf])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS[suf]*0.92,2),'EUR')),'availability':'AVAILABILITY_AVAILABLE'}}]}
+    r=s.patch(f'{B}/onetimeproducts/{pid}',params={'allowMissing':'true','updateMask':'listings,purchaseOptions','regionsVersion.version':'2026/01'},json=body)
     print('CREATE_OTP',pid,r.status_code,r.text[:1000]); ok=ok and r.ok
     if r.ok:
         r=s.post(f"{B}/oneTimeProducts/{pid}/purchaseOptions:batchUpdateStates",json={'requests':[{'activatePurchaseOptionRequest':{'packageName':pkg,'productId':pid,'purchaseOptionId':'buy'}}]})
         print(' ACTIVATE_OTP buy',r.status_code,r.text[:500]); ok=ok and r.ok
+inspect()
 print('RESULT','ok' if ok else 'failures')
 sys.exit(0 if ok else 1)
