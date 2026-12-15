@@ -177,7 +177,7 @@ Future<void> openProOffer(
   WidgetRef ref, {
   String? zoneId,
 }) async {
-  final offers =
+  final List<StoreOffer> offers =
       ref.read(proOffersProvider).asData?.value ??
       await ref.read(proOffersProvider.future);
   if (!context.mounted) return;
@@ -247,6 +247,33 @@ Future<void> _openOffer(
       builder: (_) => _ProPage(offers: offers, zoneId: zoneId),
     ),
   );
+}
+
+
+// Only render this tile after a real paid feature is implemented. Ready access
+// continues into the feature; a locked tap opens the full-version route.
+class PaidFeatureTile extends ConsumerWidget {
+  const PaidFeatureTile({
+    super.key,
+    required this.title,
+    required this.unlocked,
+    required this.onOpen,
+  });
+  final String title;
+  final bool unlocked;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (unlocked) return ListTile(title: Text(title), onTap: onOpen);
+    final offers = ref.watch(proOffersProvider).asData?.value ?? const [];
+    if (offers.isEmpty) return const SizedBox.shrink();
+    return ListTile(
+      title: Text(title),
+      leading: const Icon(Icons.lock_outline),
+      onTap: () => _openOffer(context, offers),
+    );
+  }
 }
 
 String planLabel(BuildContext context, String id) {
