@@ -70,7 +70,7 @@ sleep 2; shot 01-onboarding-rooms
 tapw '^Next$|^التالي$' 0.5 0.842 3
 wait_node 'How many minutes a day|كم دقيقة باليوم' 30 || fail=1
 shot 02-onboarding-minutes
-tapw '15 minutes|١٥ دقيقة' 0.5 0.45 2
+tapw '15 min|١٥ د' 0.5 0.45 2
 tapw '^Next$|^التالي$' 0.5 0.842 3
 wait_node 'Who helps you|مين يساعدك' 30 || fail=1
 shot 03-onboarding-family
