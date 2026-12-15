@@ -86,6 +86,9 @@ shot 06-celebration
 # Paywall may appear once after first value; capture then continue free.
 sleep 3; shot 07-after-first-value
 tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.9 3 || true
+# Closing the first paywall shows the discount offer; capture and close it.
+sleep 2; shot 07b-discount-paywall
+tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.9 3 || true
 tapw 'Finish for today|أنهِ لليوم' 0.5 0.7 4 || true
 # Interstitial may show after session; close it if present.
 sleep 3; shot 08-after-session
