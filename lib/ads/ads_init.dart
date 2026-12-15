@@ -85,11 +85,7 @@ class AdsInit {
       // adult household audience, not child-directed, PG ceiling.
       if (initialize == null) {
         await MobileAds.instance.updateRequestConfiguration(
-        RequestConfiguration(
-          tagForChildDirectedTreatment: TagForChildDirectedTreatment.no,
-          tagForUnderAgeOfConsent: TagForUnderAgeOfConsent.no,
-          maxAdContentRating: MaxAdContentRating.pg,
-          ),
+        RequestConfiguration(maxAdContentRating: MaxAdContentRating.pg),
         );
       }
       await (initialize ?? MobileAds.instance.initialize)()
