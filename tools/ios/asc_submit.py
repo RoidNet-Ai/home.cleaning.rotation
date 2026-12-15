@@ -87,6 +87,10 @@ print('SCREENSHOT_PROBLEMS', shot_problems if shot_problems else 'none')
 items = [('appStoreVersion', 'appStoreVersions', ver['id'], VERSION)]
 for iap in getall(f'/v1/apps/{app}/inAppPurchasesV2'):
     pid = iap['attributes']['productId']
+    if pid == 'cleaning_plus_lifetime':
+        # Legacy detached product: never submit it with the six real ones.
+        print('SKIP legacy IAP', pid)
+        continue
     print('IAP', pid, iap['attributes'].get('state'))
     for iv in getall(f"/v2/inAppPurchases/{iap['id']}/versions"):
         print(' IAPVERSION', iv['id'], iv['attributes'])
