@@ -8,3 +8,4 @@
 -keep class com.revenuecat.** { *; }
 -keep class com.google.android.gms.ads.** { *; }
 -dontwarn androidx.work.**
+-dontwarn com.google.android.play.core.**
