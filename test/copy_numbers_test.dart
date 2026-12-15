@@ -10,17 +10,16 @@ import 'package:home_cleaning_rotation/rotation.dart';
 void main() {
   const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
-  String arabicOf(int n) => n
-      .toString()
-      .split('')
-      .map((d) => arabic[int.parse(d)])
-      .join();
+  String arabicOf(int n) =>
+      n.toString().split('').map((d) => arabic[int.parse(d)]).join();
 
   test('the week window is stated once and read from the constant', () {
-    final en = jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync())
-        as Map<String, dynamic>;
-    final ar = jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
-        as Map<String, dynamic>;
+    final en = jsonDecode(
+      File('lib/l10n/app_en.arb').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final ar = jsonDecode(
+      File('lib/l10n/app_ar.arb').readAsStringSync(),
+    ) as Map<String, dynamic>;
     // The sentence takes the number as a placeholder, so it cannot disagree
     // with the constant.
     expect(en['inLastWeek'], contains('{days}'));
@@ -39,8 +38,12 @@ void main() {
     final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
     final room = rooms.firstWhere((r) => r.routine);
     final today = 20000;
-    final inside = RotationData(last: {room.tasks.first.id: today - weekWindowDays + 1});
-    final outside = RotationData(last: {room.tasks.first.id: today - weekWindowDays});
+    final inside = RotationData(
+      last: {room.tasks.first.id: today - weekWindowDays + 1},
+    );
+    final outside = RotationData(
+      last: {room.tasks.first.id: today - weekWindowDays},
+    );
     expect(doneThisWeek(inside, [room], today), 1);
     expect(doneThisWeek(outside, [room], today), 0);
   });

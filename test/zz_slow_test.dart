@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_cleaning_rotation/main.dart';
@@ -26,10 +27,15 @@ void main() {
     t.binding.platformDispatcher.localeTestValue = const Locale('ar');
     addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
     final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
-    await t.pumpWidget(ProviderScope(overrides: [
-      catalogProvider.overrideWith((ref) async => rooms),
-      prefsProvider.overrideWithValue(SlowPrefs()),
-    ], child: const CleaningApp()));
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogProvider.overrideWith((ref) async => rooms),
+          prefsProvider.overrideWithValue(SlowPrefs()),
+        ],
+        child: const CleaningApp(),
+      ),
+    );
     await t.pumpAndSettle();
     await t.tap(find.text('١٠ دقائق'));
     await t.pumpAndSettle();
@@ -40,10 +46,14 @@ void main() {
     await t.tap(find.text('إنهاء تنظيف اليوم'));
     await t.pumpAndSettle();
     // ignore: avoid_print
-    print('AFTER SETTLE: done title found = ${find.text('انتهيت لليوم').evaluate().length}');
+    print(
+      'AFTER SETTLE: done title found = ${find.text('انتهيت لليوم').evaluate().length}',
+    );
     await t.pump(const Duration(milliseconds: 600));
     await t.pumpAndSettle();
     // ignore: avoid_print
-    print('AFTER WAIT: done title found = ${find.text('انتهيت لليوم').evaluate().length}');
+    print(
+      'AFTER WAIT: done title found = ${find.text('انتهيت لليوم').evaluate().length}',
+    );
   });
 }

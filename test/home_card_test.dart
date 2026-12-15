@@ -86,11 +86,15 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(card, findsOneWidget);
-    final inCard = find.descendant(of: card, matching: find.textContaining('اليوم'));
+    final inCard = find.descendant(
+      of: card,
+      matching: find.textContaining('اليوم'),
+    );
     expect(
       inCard,
       findsOneWidget,
-      reason: 'the card carries اليوم more than once, so one of them is a '
+      reason:
+          'the card carries اليوم more than once, so one of them is a '
           'control reading as a status',
     );
 
@@ -98,8 +102,14 @@ void main() {
     // what happened last, what is still due, then what can be done about it.
     // Order is what stops them being read as three separate statements, so it
     // is measured rather than described.
-    final status = find.descendant(of: card, matching: find.text('آخر مهمة اليوم'));
-    final due = find.descendant(of: card, matching: find.textContaining('المستحقة'));
+    final status = find.descendant(
+      of: card,
+      matching: find.text('آخر مهمة اليوم'),
+    );
+    final due = find.descendant(
+      of: card,
+      matching: find.textContaining('المستحقة'),
+    );
     final control = find.descendant(
       of: card,
       matching: find.widgetWithText(TextButton, 'أجّلها إلى الغد'),
@@ -113,7 +123,8 @@ void main() {
     expect(
       yStatus < yDue && yDue < yControl,
       isTrue,
-      reason: 'card order is status $yStatus, due $yDue, control $yControl: '
+      reason:
+          'card order is status $yStatus, due $yDue, control $yControl: '
           'the control belongs under the facts it acts on',
     );
   });

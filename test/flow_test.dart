@@ -109,9 +109,10 @@ void main() {
         TextDirection.rtl,
       );
       expect(
-        Theme.of(
-          t.element(find.byType(Scaffold).first),
-        ).textTheme.headlineMedium?.fontFamily,
+        Theme.of(t.element(find.byType(Scaffold).first))
+            .textTheme
+            .headlineMedium
+            ?.fontFamily,
         'Almarai',
       );
       expect(find.text('قوائم للمناسبات'), findsNothing);
@@ -130,23 +131,27 @@ void main() {
       expect(find.text('الحمّام'), findsOneWidget);
       await t.runAsync(() => shot(t, 'cleaning-home-ar.png'));
       // A list that scrolls has to be walked to its end: a row below the fold is
-    // never built, so an assertion at the top says nothing about it.
-    final lastRoom = find.text('الشرفة أو الفناء');
-    await t.scrollUntilVisible(
-      lastRoom,
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await t.pumpAndSettle();
-    expect(lastRoom, findsOneWidget, reason: 'the last room must be reachable');
-    await t.scrollUntilVisible(
-      find.text('١٠ دقائق'),
-      -240,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await t.pumpAndSettle();
+      // never built, so an assertion at the top says nothing about it.
+      final lastRoom = find.text('الشرفة أو الفناء');
+      await t.scrollUntilVisible(
+        lastRoom,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+      expect(
+        lastRoom,
+        findsOneWidget,
+        reason: 'the last room must be reachable',
+      );
+      await t.scrollUntilVisible(
+        find.text('١٠ دقائق'),
+        -240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
 
-    await t.tap(find.text('١٠ دقائق'));
+      await t.tap(find.text('١٠ دقائق'));
       await t.pumpAndSettle();
       expect(find.text('لأي غرض تنظّف اليوم؟'), findsOneWidget);
       expect(find.byType(ChoiceCard), findsNWidgets(3));
@@ -174,7 +179,9 @@ void main() {
     },
   );
 
-  testWidgets('the suggested room opens its own session when tapped', (t) async {
+  testWidgets('the suggested room opens its own session when tapped', (
+    t,
+  ) async {
     await t.view.resetAndSetSize();
     t.binding.platformDispatcher.localeTestValue = const Locale('ar');
     addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);

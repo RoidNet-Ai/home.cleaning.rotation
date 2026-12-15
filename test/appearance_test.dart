@@ -1,6 +1,5 @@
 import 'dart:io';
 
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_cleaning_rotation/l10n/app_localizations.dart';
@@ -81,9 +80,7 @@ void main() {
       Theme.of(t.element(find.byType(Scaffold).first)).brightness,
       Brightness.dark,
     );
-    final saved = await SharedPreferencesAsync().getString(
-      'app.appearance',
-    );
+    final saved = await SharedPreferencesAsync().getString('app.appearance');
     expect(saved, 'dark');
     await t.runAsync(() => shot(t, 'cleaning-settings-dark-ar.png'));
     await t.tap(find.text('فاتح'));

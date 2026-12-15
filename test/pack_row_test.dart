@@ -73,7 +73,10 @@ void main() {
     );
     expect(tickedRow, findsOneWidget);
     expect(
-      find.descendant(of: tickedRow, matching: find.textContaining('آخر مهمة اليوم')),
+      find.descendant(
+        of: tickedRow,
+        matching: find.textContaining('آخر مهمة اليوم'),
+      ),
       findsOneWidget,
       reason: 'the ticked checklist does not say when it last moved',
     );

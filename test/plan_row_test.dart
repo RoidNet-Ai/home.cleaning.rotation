@@ -90,10 +90,13 @@ void main() {
   testWidgets('a plan row names the day it was last done', (t) async {
     final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
     final yesterday = dayNumber(DateTime.now()) - 1;
-    final subtitles = await _openPlan(t, last: {
-      for (final r in rooms)
-        for (final task in r.tasks) task.id: yesterday,
-    });
+    final subtitles = await _openPlan(
+      t,
+      last: {
+        for (final r in rooms)
+          for (final task in r.tasks) task.id: yesterday,
+      },
+    );
     expect(subtitles, isNotEmpty);
     // Arabic puts no numeral on the singular day, so a task done yesterday
     // reads "أمس" and nothing falls back to "not cleaned yet".

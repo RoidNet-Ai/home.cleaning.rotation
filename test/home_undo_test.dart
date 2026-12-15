@@ -61,9 +61,9 @@ void main() {
 
     // Finish one task of the kitchen the way the plan screen does.
     final plan = Plan(kitchen, [kitchen.tasks.first]);
-    await container
-        .read(rotationProvider.notifier)
-        .finish(plan, {kitchen.tasks.first.id});
+    await container.read(rotationProvider.notifier).finish(plan, {
+      kitchen.tasks.first.id,
+    });
     await t.pump();
     await t.pump();
     expect(container.read(rotationProvider).requireValue.undo, isNotNull);

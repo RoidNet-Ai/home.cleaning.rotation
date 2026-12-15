@@ -38,8 +38,8 @@ void main() {
     return c;
   }
 
-  Future<void> seed(Map<String, Object?> json) => SharedPreferencesAsync()
-      .setString(
+  Future<void> seed(Map<String, Object?> json) =>
+      SharedPreferencesAsync().setString(
         RotationStore.storageKey,
         jsonEncode({
           'last': <String, int>{},
@@ -53,9 +53,9 @@ void main() {
   test('a checklist tick is dated, and the week line counts it', () async {
     final c = await container();
     final plan = Plan(checklist, checklist.tasks.take(2).toList());
-    await c
-        .read(rotationProvider.notifier)
-        .finish(plan, {for (final task in plan.tasks) task.id});
+    await c.read(rotationProvider.notifier).finish(plan, {
+      for (final task in plan.tasks) task.id,
+    });
     final data = c.read(rotationProvider).requireValue;
     expect(data.packLast[checklist.tasks.first.id], today);
     expect(data.packLast[checklist.tasks[1].id], today);
@@ -98,9 +98,10 @@ void main() {
       'packLast': {id: earlier},
     });
     final c = await container();
-    await c
-        .read(rotationProvider.notifier)
-        .finish(Plan(checklist, [checklist.tasks.first]), {id});
+    await c.read(rotationProvider.notifier).finish(
+      Plan(checklist, [checklist.tasks.first]),
+      {id},
+    );
     expect(c.read(rotationProvider).requireValue.packLast[id], today);
     await c.read(rotationProvider.notifier).undoLastFinish();
     // The tick was there before the session, so undoing restores its day

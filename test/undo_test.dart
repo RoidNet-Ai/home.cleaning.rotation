@@ -62,9 +62,21 @@ void main() {
 
     await store.undoLastFinish();
     data = c.read(rotationProvider).requireValue;
-    expect(data.last[kitchen.tasks.first.id], earlier, reason: 'the earlier day returns');
-    expect(data.last.containsKey(kitchen.tasks[1].id), isFalse, reason: 'no day at all');
-    expect(data.undo, isNull, reason: 'a second tap cannot undo something else');
+    expect(
+      data.last[kitchen.tasks.first.id],
+      earlier,
+      reason: 'the earlier day returns',
+    );
+    expect(
+      data.last.containsKey(kitchen.tasks[1].id),
+      isFalse,
+      reason: 'no day at all',
+    );
+    expect(
+      data.undo,
+      isNull,
+      reason: 'a second tap cannot undo something else',
+    );
 
     // Re-ticking after the undo writes the day again, so the undo left the
     // store in a state a normal session can build on.
@@ -135,7 +147,11 @@ void main() {
     final stored = RotationData.decode(
       await SharedPreferencesAsync().getString('rotation.v1'),
     );
-    expect(stored.last, isEmpty, reason: 'every task the session wrote is cleared');
+    expect(
+      stored.last,
+      isEmpty,
+      reason: 'every task the session wrote is cleared',
+    );
     // The room is due again: its rows are back with nothing done.
     await t.tap(find.text('١٠ دقائق'));
     await t.pumpAndSettle();
@@ -157,11 +173,18 @@ void main() {
     await store.deferRoom(routine.first.id);
     final plan = Plan(routine[1], routine[1].tasks.take(2).toList());
     await store.finish(plan, {for (final t in plan.tasks) t.id});
-    expect(c.read(rotationProvider).requireValue.deferred[routine.first.id], today);
+    expect(
+      c.read(rotationProvider).requireValue.deferred[routine.first.id],
+      today,
+    );
 
     await store.undoLastFinish();
     final data = c.read(rotationProvider).requireValue;
-    expect(data.deferred[routine.first.id], today, reason: 'the deferral stands');
+    expect(
+      data.deferred[routine.first.id],
+      today,
+      reason: 'the deferral stands',
+    );
     expect(data.last, isEmpty, reason: 'only the session is taken back');
   });
 }

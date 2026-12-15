@@ -103,9 +103,8 @@ void main() {
     // Everything in this room was done today, so there is nothing to defer.
     await prefs.setString(
       RotationStore.storageKey,
-      RotationData(
-        last: {for (final chore in routine.tasks) chore.id: today},
-      ).encode(),
+      RotationData(last: {for (final chore in routine.tasks) chore.id: today})
+          .encode(),
     );
     await t.pumpWidget(
       ProviderScope(
@@ -137,5 +136,4 @@ void main() {
       reason: 'a button that can only do nothing is worse than no button',
     );
   });
-
 }

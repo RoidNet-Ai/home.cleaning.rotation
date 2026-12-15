@@ -20,8 +20,8 @@ String minutesLabel(BuildContext context, int n) =>
 /// How far into a room's session the person is. Arabic-Indic zero is a single
 /// dot, so "٠ من أصل ٣" reads as a bullet with no number in it; at zero the line
 /// says it in words instead of printing a mark that looks like punctuation.
-String sessionProgressLabel(BuildContext context, int done, int total) => done ==
-        0
+String sessionProgressLabel(BuildContext context, int done, int total) =>
+    done == 0
     ? context.l.sessionProgressNone(context.num(total))
     : context.l.sessionProgress(context.num(done), context.num(total));
 
@@ -499,9 +499,8 @@ class PolicyPage extends StatelessWidget {
               /* Leave the in-app copy available. */
             }
             if (!opened && context.mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(l.cannotOpen)));
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l.cannotOpen)));
             }
           },
           icon: const Icon(Icons.open_in_new),

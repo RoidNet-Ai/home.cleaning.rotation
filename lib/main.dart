@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -245,13 +247,13 @@ class Home extends ConsumerWidget {
                   // The week is a line under the list, not the point of the
                   // screen: the morning question is which room is next.
                   Text(
-                    '${tasksLabel(context, doneThisWeek(data!, rooms!, day))} '
+                    '${tasksLabel(context, doneThisWeek(data!, rooms, day))} '
                     '${l.inLastWeek(context.num(weekWindowDays))}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ] else if (rooms != null && data != null)
+                ] else if (data != null)
                   Text(l.caughtUp, style: theme.textTheme.titleMedium),
                 // The done screen offers the take-back once, and a person who
                 // tapped back home has left it behind. The same take-back is
@@ -377,7 +379,10 @@ class _RoomProgressRow extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
                       onPressed: onDefer,
-                      icon: Icon(deferred ? Icons.undo : Icons.snooze, size: 15),
+                      icon: Icon(
+                        deferred ? Icons.undo : Icons.snooze,
+                        size: 15,
+                      ),
                       label: Text(deferred ? l.restoreRoom : l.deferRoom),
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.zero,
@@ -478,8 +483,7 @@ class CleaningChoice extends ConsumerWidget {
           // tappable: it used to be a plain row that did nothing.
           InkWell(
             borderRadius: BorderRadius.circular(14),
-            onTap: () =>
-                context.push('/plan/$minutes'),
+            onTap: () => context.push('/plan/$minutes'),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
               child: Row(
@@ -493,9 +497,8 @@ class CleaningChoice extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       suggested.room.label(context.isArabic),
-                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium!
+                          .copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   Text(
@@ -595,9 +598,9 @@ class _RoomsState extends ConsumerState<RoomsPage> {
                         .setRoom(room.id, v);
                   } catch (_) {
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l.storageProblem)),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l.storageProblem)));
                     }
                   } finally {
                     if (mounted) setState(() => saving = false);
@@ -803,7 +806,9 @@ class _PlanState extends ConsumerState<PlanPage> {
     final remaining = plan.room.routine
         ? plan.room.tasks.where((t) => isDue(data, t, today)).toList()
         : plan.room.tasks
-              .where((t) => !(data.packs[plan.room.id]?.contains(t.id) ?? false))
+              .where(
+                (t) => !(data.packs[plan.room.id]?.contains(t.id) ?? false),
+              )
               .toList();
     final backlog = remaining.length;
     // What the whole room still costs, not only how many tasks are in it: the
@@ -880,10 +885,7 @@ class _PlanState extends ConsumerState<PlanPage> {
               '${minutesLabel(context, t.minutes)} • '
               '${switch (data.last[t.id]) {
                 null => l.neverCleaned,
-                final day => l.lastCleaned(
-                  context.num(dayNumber(ref.read(clockProvider)()) - day),
-                  dayNumber(ref.read(clockProvider)()) - day,
-                ),
+                final day => l.lastCleaned(context.num(dayNumber(ref.read(clockProvider)()) - day), dayNumber(ref.read(clockProvider)()) - day),
               }}',
             ),
             onChanged: saving
@@ -953,9 +955,9 @@ class DonePage extends ConsumerWidget {
             onPressed: () async {
               await ref.read(rotationProvider.notifier).undoLastFinish();
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.l.sessionUndone)),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(context.l.sessionUndone)));
               context.go('/');
             },
             child: Text(context.l.undoSession),
@@ -983,9 +985,8 @@ class DonePage extends ConsumerWidget {
               const SizedBox(width: 10),
               Text(
                 nextRoom.label(context.isArabic),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleMedium!
+                    .copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -994,7 +995,6 @@ class DonePage extends ConsumerWidget {
     );
   }
 }
-
 
 /// What to clean today, in the order this app would take the rooms, with the
 /// last time each was done. The week's count is a line under the list, not the
@@ -1011,12 +1011,7 @@ class DuePage extends ConsumerWidget {
       final today = dayNumber(now);
       // The order is the app's own: the widest budget so no room is dropped for
       // not fitting, which would make this list disagree with the plan.
-      final order = recommend(
-        rooms: rooms,
-        data: data,
-        now: now,
-        budget: 40,
-      );
+      final order = recommend(rooms: rooms, data: data, now: now, budget: 40);
       final week = doneThisWeek(data, rooms, today);
       return FocusPage(
         title: l.dueTitle,

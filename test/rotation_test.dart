@@ -43,19 +43,22 @@ void main() {
     );
   });
 
-  test('a longer time cap selects more of the same room, never the backlog', () {
-    final kitchen = rooms.firstWhere((r) => r.id == 'kitchen');
-    int count(int budget) => recommend(
-      rooms: rooms,
-      data: empty,
-      now: now,
-      budget: budget,
-    ).singleWhere((p) => p.room.id == 'kitchen').tasks.length;
-    final ten = count(10), twenty = count(20), forty = count(40);
-    expect(ten, lessThan(twenty));
-    expect(twenty, lessThan(forty));
-    expect(forty, lessThan(kitchen.tasks.length));
-  });
+  test(
+    'a longer time cap selects more of the same room, never the backlog',
+    () {
+      final kitchen = rooms.firstWhere((r) => r.id == 'kitchen');
+      int count(int budget) => recommend(
+        rooms: rooms,
+        data: empty,
+        now: now,
+        budget: budget,
+      ).singleWhere((p) => p.room.id == 'kitchen').tasks.length;
+      final ten = count(10), twenty = count(20), forty = count(40);
+      expect(ten, lessThan(twenty));
+      expect(twenty, lessThan(forty));
+      expect(forty, lessThan(kitchen.tasks.length));
+    },
+  );
 
   test('recommendations fit each time cap and never span multiple rooms', () {
     for (final budget in [10, 20, 40]) {
@@ -74,32 +77,24 @@ void main() {
     }
   });
 
-  test(
-    'a completed item rotates out, uncompleted stays due, disabled room never appears',
-    () {
-      final start = recommend(
-        rooms: rooms,
-        data: empty,
-        now: now,
-        budget: 10,
-      ).first;
-      final updated = RotationData(
-        last: {start.tasks.first.id: today},
-        disabled: {'bath'},
-      );
-      final plans = recommend(
-        rooms: rooms,
-        data: updated,
-        now: now,
-        budget: 10,
-      );
-      expect(plans.first.room.id, isNot(start.room.id));
-      expect(plans.map((p) => p.room.id), isNot(contains('bath')));
-      final kitchen = plans.singleWhere((p) => p.room.id == start.room.id);
-      expect(kitchen.tasks, isNot(contains(start.tasks.first)));
-      expect(kitchen.tasks, contains(start.tasks[1]));
-    },
-  );
+  test('a completed item rotates out, uncompleted stays due, disabled room never appears', () {
+    final start = recommend(
+      rooms: rooms,
+      data: empty,
+      now: now,
+      budget: 10,
+    ).first;
+    final updated = RotationData(
+      last: {start.tasks.first.id: today},
+      disabled: {'bath'},
+    );
+    final plans = recommend(rooms: rooms, data: updated, now: now, budget: 10);
+    expect(plans.first.room.id, isNot(start.room.id));
+    expect(plans.map((p) => p.room.id), isNot(contains('bath')));
+    final kitchen = plans.singleWhere((p) => p.room.id == start.room.id);
+    expect(kitchen.tasks, isNot(contains(start.tasks.first)));
+    expect(kitchen.tasks, contains(start.tasks[1]));
+  });
 
   test(
     'completion cadence and caught-up state are correct across local dates',
@@ -129,34 +124,31 @@ void main() {
     },
   );
 
-  test(
-    'pack progress survives persistence without altering routine recommendation',
-    () {
-      final pack = rooms.firstWhere((r) => !r.routine);
-      final updated = RotationData(
-        packs: {
-          pack.id: {pack.tasks.first.id},
-        },
-      );
-      final saved = RotationData.decode(updated.encode());
-      final p = recommend(
+  test('pack progress survives persistence without altering routine recommendation', () {
+    final pack = rooms.firstWhere((r) => !r.routine);
+    final updated = RotationData(
+      packs: {
+        pack.id: {pack.tasks.first.id},
+      },
+    );
+    final saved = RotationData.decode(updated.encode());
+    final p = recommend(
+      rooms: rooms,
+      data: saved,
+      now: now,
+      budget: 10,
+      packId: pack.id,
+    ).single;
+    expect(p.tasks, isNot(contains(pack.tasks.first)));
+    expect(p.tasks, contains(pack.tasks[1]));
+    expect(
+      recommend(
         rooms: rooms,
         data: saved,
         now: now,
         budget: 10,
-        packId: pack.id,
-      ).single;
-      expect(p.tasks, isNot(contains(pack.tasks.first)));
-      expect(p.tasks, contains(pack.tasks[1]));
-      expect(
-        recommend(
-          rooms: rooms,
-          data: saved,
-          now: now,
-          budget: 10,
-        ).first.room.routine,
-        isTrue,
-      );
-    },
-  );
+      ).first.room.routine,
+      isTrue,
+    );
+  });
 }

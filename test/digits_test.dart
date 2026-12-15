@@ -10,26 +10,33 @@ import 'l10n_guard.dart';
 
 /// Guards the rule that Arabic UI never shows Latin digits.
 void main() {
-  final arabic =
-      jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
-          as Map<String, dynamic>;
+  final arabic = jsonDecode(
+    File('lib/l10n/app_ar.arb').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final latin = RegExp(r'[0-9]');
 
-  test('no Arabic UI string contains a Latin digit or a Latin decimal mark', () {
-    final offenders = <String>[];
-    final latinDot = RegExp('[٠-٩]\\.[٠-٩]');
-    expect(arabic.entries, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
-    for (final entry in arabic.entries) {
-      if (entry.key.startsWith('@')) continue;
-      final value = entry.value;
-      if (value is! String) continue;
-      final text = userVisibleText(value);
-      if (latin.hasMatch(text) || latinDot.hasMatch(text)) {
-        offenders.add(entry.key);
+  test(
+    'no Arabic UI string contains a Latin digit or a Latin decimal mark',
+    () {
+      final offenders = <String>[];
+      final latinDot = RegExp('[٠-٩]\\.[٠-٩]');
+      expect(
+        arabic.entries,
+        isNotEmpty,
+        reason: 'the subject of this test must not be empty, or it passes over nothing',
+      );
+      for (final entry in arabic.entries) {
+        if (entry.key.startsWith('@')) continue;
+        final value = entry.value;
+        if (value is! String) continue;
+        final text = userVisibleText(value);
+        if (latin.hasMatch(text) || latinDot.hasMatch(text)) {
+          offenders.add(entry.key);
+        }
       }
-    }
-    expect(offenders, isEmpty, reason: 'Latin numerals in: $offenders');
-  });
+      expect(offenders, isEmpty, reason: 'Latin numerals in: $offenders');
+    },
+  );
 
   test('the guard reads plural branches, not just plain strings', () {
     const leaky = '{n, plural, one{مهمة واحدة} other{3 مهام}}';
@@ -104,8 +111,12 @@ void main() {
         if (node is String) {
           strings.add(node);
         } else if (node is List) {
-          expect(node, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
-      for (final item in node) {
+          expect(
+            node,
+            isNotEmpty,
+            reason: 'the subject of this test must not be empty, or it passes over nothing',
+          );
+          for (final item in node) {
             walk(item);
           }
         } else if (node is Map) {
@@ -122,7 +133,11 @@ void main() {
         }
       }
     }
-    expect(offenders, isEmpty, reason: 'Latin digits in Arabic content: $offenders');
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'Latin digits in Arabic content: $offenders',
+    );
   });
 
   test('the asset check catches a Latin digit when one is planted', () {

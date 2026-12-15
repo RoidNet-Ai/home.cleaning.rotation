@@ -35,9 +35,9 @@ Future<void> _pumpWith(WidgetTester t, String code) async {
   final rooms = readRooms(File('assets/checklists.json').readAsStringSync());
   await t.pumpWidget(
     ProviderScope(
-  // A key per language: pumpWidget reuses State when the widget type matches, so without this the
-  // second language would be read through the first one's state and the case would pass without
-  // ever running in its own locale. Keep it when you add a third locale.
+      // A key per language: pumpWidget reuses State when the widget type matches, so without this the
+      // second language would be read through the first one's state and the case would pass without
+      // ever running in its own locale. Keep it when you add a third locale.
       key: ValueKey(code),
       overrides: [
         catalogProvider.overrideWith((ref) async => rooms),
@@ -51,29 +51,38 @@ Future<void> _pumpWith(WidgetTester t, String code) async {
 
 void main() {
   setUp(() {
-    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
   });
 
-  testWidgets('the root resolves every locale it declares to that locale\'s direction',
-      (t) async {
-    await _pumpWith(t, 'en');
-    final declared = t
-        .widget<MaterialApp>(find.byType(MaterialApp))
-        .supportedLocales
-        .map((l) => l.languageCode)
-        .toSet();
-    expect(declared, isNotEmpty,
-        reason: 'the app declares no supported locale, so there is nothing to hold it to');
-
-    for (final code in declared) {
-      await _pumpWith(t, code);
-      final direction = Directionality.of(t.element(find.byType(Navigator).first));
+  testWidgets(
+    'the root resolves every locale it declares to that locale\'s direction',
+    (t) async {
+      await _pumpWith(t, 'en');
+      final declared = t
+          .widget<MaterialApp>(find.byType(MaterialApp))
+          .supportedLocales
+          .map((l) => l.languageCode)
+          .toSet();
       expect(
-        direction,
-        _rtl.contains(code) ? TextDirection.rtl : TextDirection.ltr,
-        reason: 'locale $code must reach the Navigator: a pushed route and a dialog both read '
-            'their direction from there, not from the screen that opens them',
+        declared,
+        isNotEmpty,
+        reason: 'the app declares no supported locale, so there is nothing to hold it to',
       );
-    }
-  });
+
+      for (final code in declared) {
+        await _pumpWith(t, code);
+        final direction = Directionality.of(
+          t.element(find.byType(Navigator).first),
+        );
+        expect(
+          direction,
+          _rtl.contains(code) ? TextDirection.rtl : TextDirection.ltr,
+          reason:
+              'locale $code must reach the Navigator: a pushed route and a dialog both read '
+              'their direction from there, not from the screen that opens them',
+        );
+      }
+    },
+  );
 }

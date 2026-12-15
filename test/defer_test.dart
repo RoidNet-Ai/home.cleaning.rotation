@@ -20,7 +20,12 @@ void main() {
       reason: 'a room put off is not offered again today',
     );
     final tomorrow = now.add(const Duration(days: 1));
-    final next = recommend(rooms: [room], data: data, now: tomorrow, budget: 40);
+    final next = recommend(
+      rooms: [room],
+      data: data,
+      now: tomorrow,
+      budget: 40,
+    );
     expect(next, hasLength(1));
     // Every task is still due: nothing was marked done.
     expect(next.single.tasks, hasLength(2));
@@ -38,7 +43,9 @@ void main() {
   });
 
   test('an older store with no deferrals still decodes', () {
-    final old = RotationData.decode('{"last":{"b1":5},"disabled":[],"packs":{}}');
+    final old = RotationData.decode(
+      '{"last":{"b1":5},"disabled":[],"packs":{}}',
+    );
     expect(old.deferred, isEmpty);
     expect(old.last, {'b1': 5});
   });
