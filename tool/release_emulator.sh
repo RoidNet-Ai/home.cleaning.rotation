@@ -67,11 +67,11 @@ tapw '^(Consent|Agree|Accept|Continue|Got it)$' 0.5 0.85 3 || true
 # search with Arabic fallback).
 if ! wait_node 'Which rooms do you have|ما هي غرف بيتك' 90; then echo "ONBOARDING NOT REACHED"; fail=1; fi
 sleep 2; shot 01-onboarding-rooms
-tapw '^Next$|^التالي$' 0.5 0.92 3
+tapw '^Next$|^التالي$' 0.5 0.842 3
 wait_node 'How many minutes a day|كم دقيقة باليوم' 30 || fail=1
 shot 02-onboarding-minutes
 tapw '15 minutes|١٥ دقيقة' 0.5 0.45 2
-tapw '^Next$|^التالي$' 0.5 0.92 3
+tapw '^Next$|^التالي$' 0.5 0.842 3
 wait_node 'Who helps you|مين يساعدك' 30 || fail=1
 shot 03-onboarding-family
 tapw '^Skip$|^تخطي$' 0.5 0.85 3
@@ -86,10 +86,10 @@ wait_node 'Great job|أحسنت' 30 || echo "celebration not found"
 shot 06-celebration
 # Paywall may appear once after first value; capture then continue free.
 sleep 3; shot 07-after-first-value
-tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.9 3 || true
+tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.84 3 || true
 # Closing the first paywall shows the discount offer; capture and close it.
 sleep 2; shot 07b-discount-paywall
-tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.9 3 || true
+tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.84 3 || true
 tapw 'Finish for today|أنهِ لليوم' 0.5 0.7 4 || true
 # Interstitial may show after session; close it if present.
 sleep 3; shot 08-after-session
