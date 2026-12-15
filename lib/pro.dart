@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'iap_config.dart';
+import 'rotation.dart';
+import 'upgrade/pro_store.dart';
 import 'ui_shared.dart';
 
 class StoreBenefit {
@@ -22,11 +24,83 @@ class StoreOffer {
   final Future<void> Function() openPurchase;
 }
 
-// Supply a verified billing adapter only after the store product and its paid
-// benefits, restore path and privacy details are all ready.
-final proOffersProvider = FutureProvider<List<StoreOffer>>(
-  (_) async => const [],
+/// What the paid tier actually contains: the numbers are the ones in
+/// assets/checklists.json, so the sheet cannot drift from the content.
+const _benefits = <StoreBenefit>[
+  StoreBenefit(
+    en: 'Every room in the rotation: all 10 rooms and their 103 tasks',
+    ar: 'كل غرف الترتيب: الغرف العشر ومهامها الـ١٠٣',
+  ),
+  StoreBenefit(
+    en: 'The six guest-arrival and move-out checklists, 39 more tasks',
+    ar: 'قوائم وصول الضيوف والانتقال الست، و٣٩ مهمة أخرى',
+  ),
+  StoreBenefit(
+    en: 'One payment, kept for good. No subscription.',
+    ar: 'دفعة واحدة تبقى لك. بلا اشتراك.',
+  ),
+];
+
+/// The real store. It answers with a price the store formatted and nothing
+/// else: with no SDK key, no product or no network the list stays empty and
+/// no paywall can open.
+final proOffersProvider = FutureProvider<List<StoreOffer>>((ref) async {
+  final store = ProStore.instance;
+  await store.start();
+  if (!store.configured) return const [];
+  final price = await store.priceFor(IAPConfig.productId);
+  if (price == null || price.trim().isEmpty) return const [];
+  return [
+    StoreOffer(
+      id: IAPConfig.productId,
+      price: price,
+      benefits: _benefits,
+      openPurchase: () async {
+        await store.buy(IAPConfig.productId);
+      },
+    ),
+  ];
+});
+
+/// True when the paid tier is active. Screens that hold content back listen to
+/// this so a purchase shows up everywhere at once.
+bool proActive() => ProStore.instance.pro;
+
+/// The entitlement as a provider, so a purchase rebuilds every screen that
+/// reads the rotation instead of waiting for the next launch.
+final proActiveProvider = NotifierProvider<ProActiveNotifier, bool>(
+  ProActiveNotifier.new,
 );
+
+class ProActiveNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final store = ProStore.instance;
+    void listener() => state = store.pro;
+    store.addListener(listener);
+    ref.onDispose(() => store.removeListener(listener));
+    return store.pro;
+  }
+}
+
+/// The rooms this install may actually use: the first [IAPConfig.freeRooms] of
+/// the rotation for the free app, the whole rotation once paid. This is the
+/// gate the planner reads, so a free rotation can never schedule a paid room.
+final allowedRoomsProvider = Provider<List<Room>>((ref) {
+  final all = ref.watch(catalogProvider).asData?.value ?? const <Room>[];
+  if (ref.watch(proActiveProvider)) return all;
+  return all.where((r) => r.routine).take(IAPConfig.freeRooms).toList();
+});
+
+/// Opens the paywall for a locked feature. Nothing happens when the store has
+/// no price to show, so a build without a store never blocks the free app.
+Future<void> openProOffer(BuildContext context, WidgetRef ref) async {
+  final offer =
+      purchasableOffer(ref.read(proOffersProvider).asData?.value) ??
+      purchasableOffer(await ref.read(proOffersProvider.future));
+  if (offer == null || !context.mounted) return;
+  await _openOffer(context, offer);
+}
 
 StoreOffer? purchasableOffer(List<StoreOffer>? offers) => offers
     ?.where(

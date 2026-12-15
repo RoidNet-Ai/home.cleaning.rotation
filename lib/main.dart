@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'l10n/app_localizations.dart';
 import 'rotation.dart';
 import 'ui_shared.dart';
+import 'iap_config.dart';
 import 'pro.dart';
+import 'upgrade/pro_store.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
 
@@ -16,6 +18,9 @@ void main() {
   // start() does not throw: a build that cannot initialise ads runs with them
   // off instead of taking the app down.
   unawaited(AdsInit.start());
+  // Read the store beside the first frame: a slow or missing store never holds
+  // the app back, and the free rotation keeps working without one.
+  unawaited(ProStore.instance.start());
   runApp(const ProviderScope(child: CleaningApp()));
 }
 
@@ -156,10 +161,10 @@ class Home extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final rooms = ref.watch(catalogProvider).asData?.value;
+    final rooms = ref.watch(allowedRoomsProvider);
     final data = ref.watch(rotationProvider).asData?.value;
     final today = ref.watch(clockProvider)();
-    final rotation = rooms == null || data == null
+    final rotation = rooms.isEmpty || data == null
         ? const <Plan>[]
         : recommend(rooms: rooms, data: data, now: today, budget: 40);
     final day = dayNumber(today);
@@ -168,7 +173,7 @@ class Home extends ConsumerWidget {
         ? const <Room>[]
         : [
             ...rotationOrder,
-            ...?rooms?.where(
+            ...rooms.where(
               (room) =>
                   room.routine &&
                   !data.disabled.contains(room.id) &&
@@ -417,10 +422,10 @@ class CleaningChoice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final rooms = ref.watch(catalogProvider).asData?.value;
+    final rooms = ref.watch(allowedRoomsProvider);
     final data = ref.watch(rotationProvider).asData?.value;
     final now = ref.watch(clockProvider)();
-    final suggested = rooms == null || data == null
+    final suggested = rooms.isEmpty || data == null
         ? null
         : (recommend(
             rooms: rooms,
@@ -547,97 +552,126 @@ class RoomsPage extends ConsumerStatefulWidget {
 
 class _RoomsState extends ConsumerState<RoomsPage> {
   bool saving = false;
+
   @override
-  Widget build(BuildContext context) =>
-      withRotation(ref, context, (rooms, data) {
-        final l = context.l;
-        final available = rooms.where((r) => r.routine);
-        final enabled = available
-            .where((r) => !data.disabled.contains(r.id))
-            .length;
-        return FocusPage(
-          title: l.yourRooms,
-          description: l.roomsIntro,
-          icon: Icons.tune,
-          children: [
-            for (final room in available)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                secondary: Icon(roomIcon(room.icon)),
-                title: Text(room.label(arabic(context))),
-                value: !data.disabled.contains(room.id),
-                onChanged:
-                    saving || (enabled == 1 && !data.disabled.contains(room.id))
-                    ? null
-                    : (v) async {
-                        setState(() => saving = true);
-                        try {
-                          await ref
-                              .read(rotationProvider.notifier)
-                              .setRoom(room.id, v);
-                        } catch (_) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l.storageProblem)),
-                            );
-                          }
-                        } finally {
-                          if (mounted) setState(() => saving = false);
-                        }
-                      },
-              ),
-          ],
+  Widget build(BuildContext context) => AnimatedBuilder(
+    // A purchase changes what these rows may do, so the page follows the
+    // store rather than being rebuilt by the screen that opened the sheet.
+    animation: ProStore.instance,
+    builder: (context, _) => withRotation(ref, context, (rooms, data) {
+      final l = context.l;
+      final available = rooms.where((r) => r.routine).toList();
+      final pro = proActive();
+      final enabled = available
+          .where((r) => !data.disabled.contains(r.id))
+          .length;
+
+      Widget roomTile(int index, Room room) {
+        // The first [IAPConfig.freeRooms] rooms are the free app. The rest of
+        // the rotation is the paid tier, and a locked row says so instead of
+        // quietly doing nothing.
+        if (!pro && index >= IAPConfig.freeRooms) {
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: Text(room.label(arabic(context))),
+            trailing: Text(l.proTitle),
+            onTap: () => openProOffer(context, ref),
+          );
+        }
+        return SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: Icon(roomIcon(room.icon)),
+          title: Text(room.label(arabic(context))),
+          value: !data.disabled.contains(room.id),
+          onChanged:
+              saving || (enabled == 1 && !data.disabled.contains(room.id))
+              ? null
+              : (v) async {
+                  setState(() => saving = true);
+                  try {
+                    await ref
+                        .read(rotationProvider.notifier)
+                        .setRoom(room.id, v);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l.storageProblem)),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => saving = false);
+                  }
+                },
         );
-      });
+      }
+
+      return FocusPage(
+        title: l.yourRooms,
+        description: l.roomsIntro,
+        icon: Icons.tune,
+        children: [
+          for (final (index, room) in available.indexed) roomTile(index, room),
+        ],
+      );
+    }),
+  );
 }
 
 class PacksPage extends ConsumerWidget {
   const PacksPage({super.key, required this.minutes});
   final int minutes;
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      withRotation(ref, context, (rooms, data) {
-        final l = context.l;
-        final today = dayNumber(ref.watch(clockProvider)());
-        // A checklist row says how far it got and when it last moved: the same
-        // "when was this" a person asks of a saved document, asked of a
-        // checklist. A checklist nobody has ticked says only its progress,
-        // because there is no when to give.
-        int? lastTick(Room room) {
-          int? last;
-          for (final task in room.tasks) {
-            final day = data.packLast[task.id];
-            if (day != null && (last == null || day > last)) last = day;
-          }
-          return last;
+  Widget build(BuildContext context, WidgetRef ref) => AnimatedBuilder(
+    animation: ProStore.instance,
+    builder: (context, _) => withRotation(ref, context, (rooms, data) {
+      final l = context.l;
+      final pro = proActive();
+      final today = dayNumber(ref.watch(clockProvider)());
+      // A checklist row says how far it got and when it last moved: the same
+      // "when was this" a person asks of a saved document, asked of a
+      // checklist. A checklist nobody has ticked says only its progress,
+      // because there is no when to give.
+      int? lastTick(Room room) {
+        int? last;
+        for (final task in room.tasks) {
+          final day = data.packLast[task.id];
+          if (day != null && (last == null || day > last)) last = day;
         }
+        return last;
+      }
 
-        return FocusPage(
-          title: l.choosePack,
-          description: l.packIntro,
-          icon: Icons.checklist,
-          children: [
-            for (final room in rooms.where((r) => !r.routine))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(roomIcon(room.icon)),
-                title: Text(room.label(arabic(context))),
-                subtitle: Text(
-                  [
-                    l.progress(
-                      context.num(data.packs[room.id]?.length ?? 0),
-                      context.num(room.tasks.length),
-                    ),
-                    if (lastTick(room) case final day?)
-                      l.lastCleaned(context.num(today - day), today - day),
-                  ].join(' • '),
-                ),
-                onTap: () => context.push('/pack/${room.id}/$minutes'),
-                trailing: forwardChevron(context),
+      return FocusPage(
+        title: l.choosePack,
+        description: l.packIntro,
+        icon: Icons.checklist,
+        children: [
+          // The guest-arrival and move-out checklists are the paid tier, so a
+          // locked row says so instead of opening a checklist nobody can use.
+          for (final room in rooms.where((r) => !r.routine))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(pro ? roomIcon(room.icon) : Icons.lock_outline),
+              title: Text(room.label(arabic(context))),
+              subtitle: Text(
+                [
+                  l.progress(
+                    context.num(data.packs[room.id]?.length ?? 0),
+                    context.num(room.tasks.length),
+                  ),
+                  if (lastTick(room) case final day?)
+                    l.lastCleaned(context.num(today - day), today - day),
+                ].join(' • '),
               ),
-          ],
-        );
-      });
+              onTap: pro
+                  ? () => context.push('/pack/${room.id}/$minutes')
+                  : () => openProOffer(context, ref),
+              trailing: forwardChevron(context),
+            ),
+        ],
+      );
+    }),
+  );
 }
 
 class PackPage extends ConsumerStatefulWidget {
@@ -875,10 +909,10 @@ class DonePage extends ConsumerWidget {
     ref.watch(proOffersProvider);
     final today = dayNumber(ref.read(clockProvider)());
     final data = ref.watch(rotationProvider).asData?.value;
-    final rooms = ref.watch(catalogProvider).asData?.value;
+    final rooms = ref.watch(allowedRoomsProvider);
     var tasks = 0, minutes = 0;
     final touched = <String>{};
-    final next = data == null || rooms == null
+    final next = data == null || rooms.isEmpty
         ? null
         : recommend(
             rooms: rooms,
@@ -887,7 +921,7 @@ class DonePage extends ConsumerWidget {
             budget: 10,
           ).firstOrNull;
     final nextRoom = next?.room;
-    if (data != null && rooms != null) {
+    if (data != null) {
       for (final room in rooms) {
         for (final chore in room.tasks) {
           if (data.last[chore.id] == today) {
