@@ -63,11 +63,11 @@ sleep 10
 tapw '^(Consent|Agree|Accept|Continue|Got it)$' 0.5 0.85 3 || true
 if ! wait_node 'How much time' 90; then echo "HOME NOT REACHED"; fail=1; fi
 sleep 2; shot 01-home
-tapw '^10 min' 0.2 0.35 4
-wait_node 'Routine rotation' 30 || fail=1
+tapw '10 min' 0.18 0.20 4
+wait_node 'What are you cleaning for' 30 || fail=1
 shot 02-choice
 tapw 'Your rooms' 0.5 0.62 4
-wait_node 'Your rooms' 30 || fail=1
+wait_node 'Only include the spaces' 30 || fail=1
 shot 03-rooms-free-locked
 # Scroll to locked rooms and tap one (locked rows show free/locked counts).
 adb shell input swipe 540 1800 540 700 400; sleep 2
@@ -75,15 +75,16 @@ shot 04-rooms-scrolled
 tapw 'locked' 0.5 0.5 5
 wait_node 'Explore the full version|Watch an ad|Continue for free' 30 || echo "paywall text not found (store may have no prices yet)"
 shot 05-paywall
-tapw 'Continue for free' 0.85 0.1 3
+tapw 'Continue for free' 0.5 0.9 3
+wait_node 'Only include the spaces' 30 || true
 back 2
-wait_node 'Routine rotation|How much time' 30 || true
+wait_node 'What are you cleaning for' 30 || true
 # Packs: back to choice if needed, then Cleaning packs.
 tapw 'Cleaning packs' 0.5 0.5 4
 wait_node 'What are you getting ready for' 30 || echo "packs page not reached"
 shot 06-packs
 back 2
-tapw 'Settings' 0.93 0.1 4
+tapw 'Settings' 0.93 0.06 4
 wait_node 'Settings' 30 || echo "settings not reached"
 shot 07-settings
 tapw 'العربية' 0.3 0.3 4
