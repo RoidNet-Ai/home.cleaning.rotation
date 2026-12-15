@@ -4,19 +4,19 @@ Pick 10, 20 or 40 minutes and the app gives you the next due tasks in one room. 
 
 WHAT IS INSIDE
 - 142 original tasks in Arabic and English: 103 across ten household rooms and zones, plus 39 in six guest-arrival and move-out checklists.
-- Each room says when it was last touched and what is still due in it, so the first screen answers "what now", not only "how long do I have".
-- ليس اليوم (not today) puts a room off: it leaves today's rotation and comes back tomorrow with every task it still owed. A deferral is not a completion and the history does not pretend it was.
-- Switch off the rooms you do not have.
-- The week's finished count sits under the list.
-- Works offline. Everything stays on your device.
+- Each room says when it was last touched and what is still due in it.
+- "Not today" defers a room: it leaves today's rotation and returns tomorrow with every task it still owed. A deferral is not a completion.
+- Switch off the rooms you do not have. The week's finished count sits under the list.
+- Works offline for your routine. Everything about your schedule stays on your device.
+
+FREE AND PRO
+Free opens 4 of 10 routine rooms (46 tasks) and 2 of 6 checklists (12 tasks) — 58 of 142 tasks, with free/locked counts shown. A rewarded ad opens one more room or checklist for a day. Pro opens all 142 tasks and removes ads while active. Options: weekly, monthly, yearly, discounted yearly, lifetime and discounted lifetime. Subscriptions renew automatically until cancelled in your App Store account; lifetime options are one-time purchases. Your local price is shown before purchase.
 
 A NOTE
 Task times are planning guides, not a standard. Follow product labels, and the lease or landlord's written instructions for a move-out clean.
 
-Arabic and English are both included.
+Arabic and English are both included. Contains ads (Google AdMob) in the free version.
 
-Contains ads (Google AdMob).
-
-Support: info@roidnet.com
+Support: info@roidnet.com · +905510185488
 Privacy Policy: https://roidnet.com/links/app-privacy.html
 Terms of Use (EULA): https://roidnet.com/links/app-terms.html

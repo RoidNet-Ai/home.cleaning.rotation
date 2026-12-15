@@ -1,29 +1,31 @@
 Cleaning Schedule helps you decide what to clean next in the time you have. Pick a 10, 20 or 40 minute session. The app selects due tasks in one room, and what you finish drops out of the rotation until it is due again. Anything unchecked stays on the list.
 
 🧹 Start in one room
-✅ Look at the room list to see what is due and when each room last had work done.
-✅ Choose a session length that fits your day, whether you have a few minutes before leaving or a longer block when you get home.
+✅ See what is due in each room and when it last had work done.
+✅ Choose a session length that fits your day.
 ✅ Follow the tasks that fit the selected time instead of trying to finish the entire room before stopping.
-✅ Tick the tasks you actually finish. A task you skip stays due, so a short session does not look like a whole room was cleaned.
+✅ Tick only what you actually finish. A skipped task stays due.
 
 🗓️ Keep a routine without starting over
-Different tasks come due again after different intervals. Rather than expecting the same list every time, look at which jobs are back in the rotation. The number of jobs due can vary from room to room, so the app shows what is left in each one.
+Different tasks come due again after different intervals. If you cannot clean a room today, defer it: it leaves today's rotation and returns tomorrow with its unfinished tasks. Deferring is not completion. Turn off rooms you do not have, and see what you finished this week.
 
-If you cannot clean a room today, defer it. It drops out of today's rotation and comes back tomorrow with its unfinished tasks. Deferring it does not mark work as complete. Turn off rooms or areas you do not have so they do not fill up your routine. You can also look below the room list to see what you finished this week.
+📋 Guest and move-out checklists
+Preparing for guests or cleaning before you move out needs different work from the routine. Six checklists cover guest entry/living areas, guest bathroom, guest kitchen, and move-out kitchen, bathroom and empty rooms. Their checkmarks stay separate from your recurring schedule.
 
-📋 Use a different list for a specific job
-Preparing for guests or cleaning before you move out calls for different work from your usual routine. The full catalog includes six checklists for those situations. Their checkmarks stay separate from your recurring schedule, so finishing a move-out task does not tell the planner you completed a routine task as well.
-
-🔓 Start with two rooms
-The free rotation includes the first two rooms. A one-time unlock opens the whole catalog: 103 recurring tasks across ten rooms or household areas, plus 39 tasks in the guest-arrival and move-out checklists. You can try a cleanup session in the free rotation before deciding whether you want more rooms and lists.
+🔓 Free and Pro
+The free version opens 4 of the 10 routine rooms (46 tasks) and 2 of the 6 guest/move-out checklists (12 tasks): 58 of 142 tasks, with the free/locked count shown on locked rows. A rewarded ad can open one more room or checklist for a day. Pro opens every room and checklist (142 tasks) and removes ads while active. Pro options: weekly, monthly, yearly, discounted yearly, lifetime and discounted lifetime subscriptions/one-time purchases; the store shows your local price before you buy. Subscriptions renew automatically until cancelled in your store account; lifetime options are one-time purchases.
 
 🏠 Match the routine to your space
-The first two rooms are the kitchen and bathroom. The full rotation also includes areas such as the entryway, the laundry area, a desk or study, a play area and a balcony or patio. These do not have to be separate rooms in your home. Leave out areas you do not have and focus on the ones you use rather than taking on an entire house list.
+The full rotation covers kitchen, bathroom, living room, bedroom, dining room, entryway, laundry area, desk/study, play area and balcony/patio. Leave out areas you do not have.
 
-📱 Built for the place you live
-Use the app in English or Arabic. The task names, checklists and session choices are available in both languages. The routine is kept on your device, so you can check your tasks while cleaning without relying on an account or a connection.
+📱 English and Arabic
+Task names, checklists and session choices are available in both languages, with right-to-left Arabic layout. Your routine is kept on your device; no account is needed.
 
 ℹ️ Times are estimates
-A session length helps you decide what to start; it does not tell you how long the job must take. Adjust for your space, tools and the condition of the room. Follow the instructions on cleaning products. When moving out, check your lease or the landlord's written list instead of assuming a general checklist covers what is expected.
+A session length is a planning guide, not a standard. Follow cleaning-product labels, and for a move-out check your lease or the landlord's written list.
 
-For support and inquiries: info@roidnet.com
+Contains ads (Google AdMob) in the free version.
+
+Support: info@roidnet.com · +905510185488
+Privacy Policy: https://roidnet.com/links/app-privacy.html
+Terms of Use (EULA): https://roidnet.com/links/app-terms.html

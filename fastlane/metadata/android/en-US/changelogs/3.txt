@@ -1,0 +1,1 @@
+First release: room-by-room cleaning rotation in English and Arabic, 142 tasks, guest and move-out checklists.

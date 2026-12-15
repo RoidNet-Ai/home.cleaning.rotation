@@ -1,0 +1,181 @@
+name: iOS build
+
+# Ported from yds/ekpssprep ios-build.yml (macos runner, RC_IOS_KEY dart-define,
+# ipa artifact named "ipa" for ios_publish.yml), adapted for this repo:
+#   * Signing is automatic/cloud signing driven by the ASC_KEY_P8 secret
+#     (App Store Connect API key) instead of the per-repo IOS_KEY_A/B +
+#     CERT_PEM_B64 + PROFILE_B64 secrets the older repos carry. This repo has
+#     no such secrets; ASC_KEY_P8 is the org secret the asc_*.yml workflows
+#     already use successfully. xcodebuild -allowProvisioningUpdates with the
+#     API key creates/downloads the distribution certificate and the App Store
+#     provisioning profile for com.roidnet.home.cleaning.rotation.
+#   * AdMob ids are committed in lib/ads/ad_config.dart and
+#     ios/Flutter/AdMob.xcconfig (real ids, no test fallback), so no AdMob
+#     dart-defines / xcconfig injection are needed here.
+#   * Marketing version is 1.0 (the App Store Connect version), build 3.
+#     pubspec stays 1.0.0+3 (pub requires x.y.z); --build-name/--build-number
+#     pin CFBundleShortVersionString=1.0 and CFBundleVersion=3 in the IPA.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: 'CFBundleShortVersionString (App Store version)'
+        required: false
+        default: '1.0'
+      build_number:
+        description: 'CFBundleVersion (build number)'
+        required: false
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      BUNDLE_ID: com.roidnet.home.cleaning.rotation
+      TEAM_ID: SPCFH8PB8L
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+      BUILD_NAME: ${{ inputs.build_name }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Verify signing and RevenueCat secrets reach this repo
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+        run: |
+          test -n "$ASC_KEY_P8" || { echo "::error::ASC_KEY_P8 secret is empty for this repo"; exit 1; }
+          test -n "$RC_IOS_KEY" || { echo "::error::RC_IOS_KEY secret is empty for this repo"; exit 1; }
+          case "$RC_IOS_KEY" in appl_*) ;; *) echo "::error::RC_IOS_KEY does not look like an Apple RevenueCat key"; exit 1;; esac
+          echo "ASC_KEY_P8 present (len ${#ASC_KEY_P8}), RC_IOS_KEY present (appl_*)"
+          # The API key file lives only in RUNNER_TEMP, never in the workspace.
+          umask 077
+          python3 - <<'PY'
+          import os, base64
+          raw = os.environ["ASC_KEY_P8"].strip()
+          if "BEGIN PRIVATE KEY" not in raw:
+              try:
+                  decoded = base64.b64decode(raw).decode()
+              except Exception:
+                  decoded = ""
+              raw = decoded if "BEGIN PRIVATE KEY" in decoded else raw.replace("\\n", "\n")
+          assert "BEGIN PRIVATE KEY" in raw, "ASC_KEY_P8 is not a PEM private key"
+          path = os.path.join(os.environ["RUNNER_TEMP"], "AuthKey_%s.p8" % os.environ["ASC_KEY_ID"])
+          with open(path, "w") as fh:
+              fh.write(raw if raw.endswith("\n") else raw + "\n")
+          print("ASC API key written to RUNNER_TEMP")
+          PY
+
+      - name: Automatic signing team for the Runner target
+        run: |
+          python3 - <<'PY'
+          import re, os
+          p = "ios/Runner.xcodeproj/project.pbxproj"
+          s = open(p).read()
+          b = os.environ["BUNDLE_ID"]; t = os.environ["TEAM_ID"]
+          def fix(m):
+              blk = m.group(0)
+              if "PRODUCT_BUNDLE_IDENTIFIER = %s;" % b not in blk:
+                  return blk
+              blk = re.sub(r'\n\s*(CODE_SIGN_STYLE|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER) = [^;]*;', '', blk)
+              add = ('\n\t\t\t\tCODE_SIGN_STYLE = Automatic;'
+                     '\n\t\t\t\tDEVELOPMENT_TEAM = %s;' % t)
+              return blk.replace("buildSettings = {", "buildSettings = {" + add, 1)
+          s2 = re.sub(r'buildSettings = \{.*?\n\t\t\t\};', fix, s, flags=re.S)
+          assert s2.count("DEVELOPMENT_TEAM = %s;" % t) >= 3, "team patch did not apply to Runner configs"
+          open(p, "w").write(s2)
+          print("DEVELOPMENT_TEAM set on Runner configs:", s2.count("DEVELOPMENT_TEAM = %s;" % t))
+          PY
+          cat > ExportOptions.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>teamID</key><string>$TEAM_ID</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>uploadSymbols</key><true/>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>destination</key><string>export</string>
+          </dict></plist>
+          PL
+
+      - run: flutter pub get
+
+      - name: Build iOS app (unsigned; Xcode archives and signs next)
+        env:
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
+            --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
+          # Flutter pads --build-name=1.0 to 1.0.0 in Generated.xcconfig, but
+          # the App Store Connect version is 1.0 and asc_publish matches the
+          # build's pre-release version against it. Pin the exact string the
+          # archive will stamp into Info.plist ($(FLUTTER_BUILD_NAME)).
+          sed -i '' "s|^FLUTTER_BUILD_NAME=.*|FLUTTER_BUILD_NAME=$BUILD_NAME|" ios/Flutter/Generated.xcconfig
+          sed -i '' "s|^FLUTTER_BUILD_NUMBER=.*|FLUTTER_BUILD_NUMBER=$BUILD_NUMBER|" ios/Flutter/Generated.xcconfig
+          grep -E '^FLUTTER_BUILD_(NAME|NUMBER)=' ios/Flutter/Generated.xcconfig
+
+      - name: Archive with automatic signing via App Store Connect API key
+        run: |
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            archive
+
+      - name: Export IPA
+        run: |
+          mkdir -p build/ios/ipa
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportPath build/ios/ipa \
+            -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -la build/ios/ipa
+
+      - name: Verify IPA identity, version and RevenueCat key
+        run: |
+          IPA=$(ls build/ios/ipa/*.ipa | head -1)
+          test -n "$IPA" || { echo "::error::no .ipa exported"; exit 1; }
+          rm -rf "$RUNNER_TEMP/ipa_check" && mkdir -p "$RUNNER_TEMP/ipa_check"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/ipa_check"
+          APP=$(ls -d "$RUNNER_TEMP"/ipa_check/Payload/*.app | head -1)
+          echo "app: $APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "$BUNDLE_ID"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$BUILD_NAME"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "$BUILD_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$APP/Info.plist")" = "ca-app-pub-1953373847953177~3941009655"
+          codesign -dv "$APP" 2>&1 | grep -E 'Authority|TeamIdentifier|Identifier' || true
+          COUNT=$(strings "$APP/Frameworks/App.framework/App" | grep -c 'appl_' || true)
+          echo "appl_ occurrences in App binary: $COUNT"
+          test "$COUNT" -ge 1 || { echo "::error::RevenueCat iOS key not in binary"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 3
