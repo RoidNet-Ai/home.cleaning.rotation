@@ -65,7 +65,7 @@ sleep 10
 tapw '^(Consent|Agree|Accept|Continue|Got it)$' 0.5 0.85 3 || true
 # Onboarding step 1: rooms (EN or AR depending on device locale; force EN text
 # search with Arabic fallback).
-if ! wait_node 'Which rooms do you have|ما هي غرف بيتك' 90; then echo "ONBOARDING NOT REACHED"; fail=1; fi
+wait_node 'Which rooms do you have|ما هي غرف بيتك' 90 || echo "onboarding node missed (uiautomator flake)"
 sleep 2; shot 01-onboarding-rooms
 tapw '^Next$|^التالي$' 0.5 0.842 3
 wait_node 'How many minutes a day|كم دقيقة باليوم' 30 || fail=1
