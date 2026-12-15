@@ -1,6 +1,6 @@
 App purpose and audience: Cleaning Schedule by Room is a bilingual (English/Arabic) household cleaning planner for adults who want a room-by-room rotation. The user picks a 10, 20 or 40 minute session; the app shows due tasks in one room, completed tasks leave the rotation until due again, and skipped tasks stay due. It includes 142 original tasks: 103 across 10 routine rooms/zones and 39 in 6 guest-arrival and move-out checklists.
 
-How to access features: No account, sign-in or demo credentials are needed. Launch the app, tap a time budget (10/20/40 minutes), then choose Routine rotation, Cleaning packs, or Your rooms. Settings (gear icon on the choice screen) switches English/Arabic and appearance, and shows privacy, terms and contact (info@roidnet.com, +905510185488).
+How to access features: No account, sign-in or demo credentials are needed. Launch the app, tap a time budget (10/20/40 minutes), then choose Routine rotation, Cleaning packs, or Your rooms. Settings (gear icon on the choice screen) switches English/Arabic and appearance, and shows privacy, terms and contact (info@roidnet.com).
 
 Free vs paid access: The free version opens 4 of 10 routine rooms (46 tasks) and 2 of 6 checklists (12 tasks), 58 of 142 tasks total. Locked rows show the free/locked count; tapping a locked room/checklist opens the Pro page. On that page, "Watch an ad to unlock this for a day" shows a rewarded ad that opens that one room/checklist for 24 hours. Deep links to locked packs/plans show the same locked page instead of the content.
 

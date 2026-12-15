@@ -8,7 +8,7 @@ import 'app_config.dart';
 import 'l10n/app_localizations.dart';
 
 /// A count written inside a sentence. Arabic does not put a numeral on the
-/// singular: one task is مهمة واحدة, not ١ مهمة, and one minute is دقيقة واحدة.
+/// singular: one task is مهمة واحدة, not 1 مهمة, and one minute is دقيقة واحدة.
 /// Every other count keeps the numeral and the ICU form the table carries.
 String tasksLabel(BuildContext context, int n) =>
     n == 1 ? context.l.oneTask : context.l.tasksShort(context.num(n), n);
@@ -16,9 +16,8 @@ String tasksLabel(BuildContext context, int n) =>
 String minutesLabel(BuildContext context, int n) =>
     n == 1 ? context.l.oneMinute : context.l.minutes(context.num(n), n);
 
-/// How far into a room's session the person is. Arabic-Indic zero is a single
-/// dot, so "٠ من أصل ٣" reads as a bullet with no number in it; at zero the line
-/// says it in words instead of printing a mark that looks like punctuation.
+/// How far into a room's session the person is. At zero the line says it in
+/// words instead of printing a bare 0.
 String sessionProgressLabel(BuildContext context, int done, int total) =>
     done == 0
     ? context.l.sessionProgressNone(context.num(total))
@@ -85,20 +84,20 @@ class AppAppearance extends Notifier<String> {
   }
 }
 
-const _arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+/// Latin digits (0-9) in every language, Arabic included: Muhammad's rule
+/// for all apps. Store-formatted prices can arrive with Arabic-Indic or
+/// Extended Arabic-Indic digits depending on the store locale, so every
+/// price string is normalised through [latinDigits] before it is shown.
+String latinDigits(String text) => text.replaceAllMapped(
+  RegExp('[\u0660-\u0669\u06f0-\u06f9]'),
+  (m) => '${m[0]!.codeUnitAt(0) % 16}',
+);
 
 extension Digits on BuildContext {
   bool get isArabic => Localizations.localeOf(this).languageCode == 'ar';
 
-  /// Arabic-Indic digits (٠١٢…) in Arabic UI, Western digits in English.
-  String num(int value) {
-    final text = '$value';
-    if (!isArabic) return text;
-    return text.replaceAllMapped(
-      RegExp('[0-9]'),
-      (m) => _arabicDigits[int.parse(m[0]!)],
-    );
-  }
+  /// Always Latin digits, whatever the UI language.
+  String num(int value) => '$value';
 }
 
 extension L10n on BuildContext {
@@ -196,6 +195,20 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
         shape: shape,
       ),
     ),
+    // Slim bottom bar: 64dp instead of the default 80dp, smaller icons
+    // and labels, still a comfortable touch target. The banner sits
+    // fully above it, so the pair takes far less of the screen.
+    navigationBarTheme: NavigationBarThemeData(
+      height: 64,
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: colors.onSurface,
+        ),
+      ),
+      iconTheme: const WidgetStatePropertyAll(IconThemeData(size: 22)),
+    ),
   );
 }
 
@@ -239,15 +252,25 @@ class FocusPage extends StatelessWidget {
                 // and the action bar. When the content is taller than the
                 // screen the list fills it and scrolls, and the bar stays put.
                 Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(
-                      AppConfig.pagePadding,
-                      16,
-                      AppConfig.pagePadding,
-                      24,
-                    ),
-                    children: [
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppConfig.pagePadding,
+                        16,
+                        AppConfig.pagePadding,
+                        24,
+                      ),
+                      child: ConstrainedBox(
+                        // Short pages (paywall, policy) sit centred instead of
+                        // leaving a dead empty band above the pinned actions;
+                        // long pages grow past the viewport and scroll.
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - 40,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                       if (icon != null)
                         Align(
                           alignment: AlignmentDirectional.centerStart,
@@ -281,9 +304,12 @@ class FocusPage extends StatelessWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 24),
-                      ...children,
-                    ],
+                            const SizedBox(height: 24),
+                            ...children,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 if (actions != null)
@@ -459,8 +485,7 @@ class TodaySummary extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l = context.l;
-    // The number owns its own line and outweighs its label: Arabic-Indic ١ is a
-    // single stroke, and at label size it reads as a letter, not a count.
+    // The number owns its own line and outweighs its label.
     Widget stat(int value, String label) => Expanded(
       child: Column(
         children: [
@@ -494,7 +519,7 @@ class TodaySummary extends StatelessWidget {
         children: [
           // The label is a heading, not a count phrase: the numeral above it
           // never agrees with it, so no plural branch is involved and two reads
-          // "٢" over "المهام" instead of stuttering "٢ مهمتان".
+          // "2" over "المهام" instead of stuttering "2 مهمتان".
           stat(tasks, l.unitTasks),
           stat(minutes, l.unitMinutes),
           stat(rooms, l.unitRooms),

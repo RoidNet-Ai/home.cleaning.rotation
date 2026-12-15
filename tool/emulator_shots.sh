@@ -131,7 +131,7 @@ if [ "$LOC" = "ar" ]; then
   L_HOME='بيتك نظيف'; L_START='ابدأ'; L_DONE='^تم$'; L_GREAT='أحسنت'
   L_FINISH='أنهِ لليوم'; L_GUESTS='ضيوف جايين'; L_WHEN='متى جايين'
   L_ROOMS='^الغرف$'; L_FAMILY='^العائلة$'; L_SETTINGS='^الإعدادات$'
-  L_UPGRADE='الترقية إلى Pro'; L_MIN='١٥ د'
+  L_UPGRADE='الترقية إلى Pro'; L_MIN='15 د'
 else
   L_HOME='Your home is'; L_START='Start — one task'; L_DONE='^Done$'; L_GREAT='Great job'
   L_FINISH='Finish for today'; L_GUESTS='Guests are coming'; L_WHEN='When are they coming'

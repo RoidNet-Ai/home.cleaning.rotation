@@ -33,6 +33,8 @@ jobs:
           flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
+      - name: Fleet rules guard (Latin digits, no visible phone, WhatsApp text)
+        run: python3 tools/rules_guard.py
       - name: Locale content gate
         run: python3 tools/l10n_content_gate.py
       - run: flutter analyze

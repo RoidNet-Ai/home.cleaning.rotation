@@ -49,7 +49,17 @@ class _BannerAdBarState extends State<BannerAdBar> {
 
   Future<void> _start() async {
     if (_loading || _loaded || kIsWeb || ProStore.instance.pro) return;
-    if (!await AdsInit.whenReady()) return;
+    if (!await AdsInit.whenReady()) {
+      // A slow or failed consent step must not kill the banner for the
+      // whole session (1.1.0+4 never retried, so on a slow network the
+      // banner simply never appeared). Keep retrying with backoff.
+      debugPrint('${AdsInit.logTag}: banner waiting for ads init, retrying');
+      _retryTimer?.cancel();
+      _retryTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted && !ProStore.instance.pro) _start();
+      });
+      return;
+    }
     if (!mounted || ProStore.instance.pro) return;
     await _load();
   }
@@ -57,22 +67,10 @@ class _BannerAdBarState extends State<BannerAdBar> {
   Future<void> _load() async {
     if (_loading || !mounted) return;
     _loading = true;
-    AdSize size = AdSize.banner;
-    try {
-      final width = MediaQuery.sizeOf(context).width.truncate();
-      // Anchored adaptive (not the large variant: 128dp tall eats the screen).
-      // ignore: deprecated_member_use
-      final adaptive = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
-        width,
-      ).timeout(const Duration(seconds: 5));
-      if (adaptive != null) size = adaptive;
-    } catch (e) {
-      debugPrint('${AdsInit.logTag}: banner adaptive size failed $e');
-    }
-    if (!mounted) {
-      _loading = false;
-      return;
-    }
+    // Fixed standard banner (320x50): always fully visible above the slim
+    // bottom bar, never a tall adaptive creative eating the screen or
+    // getting clipped by the system navigation area.
+    const size = AdSize.banner;
     final ad = BannerAd(
       adUnitId: AdConfig.bannerUnitId,
       size: size,

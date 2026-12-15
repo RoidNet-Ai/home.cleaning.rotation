@@ -58,7 +58,9 @@ final proOffersProvider = FutureProvider<List<StoreOffer>>((ref) async {
     offers.add(
       StoreOffer(
         id: id,
-        price: price,
+        // Store prices can carry Arabic-Indic digits by locale; the
+        // app always shows Latin digits.
+        price: latinDigits(price),
         benefits: _benefits,
         openPurchase: () async {
           await store.buy(id);
@@ -184,7 +186,34 @@ Future<void> openProOffer(
   // Always open: a dead tap when the store has no prices yet (emulator, no
   // Play account) reads as a broken app. The page shows benefits, the
   // unavailable message, rewarded unlock and restore.
-  await _openOffer(context, offers, zoneId: zoneId);
+  await _openPaywallThenDiscount(context, offers, zoneId: zoneId);
+}
+
+/// Muhammad's paywall rule (all apps): the first paywall shows the regular
+/// products; closing it immediately shows the discount offer with the real
+/// discount products and prices; closing that goes back home. Buying, or
+/// unlocking with a rewarded ad, skips the discount page.
+Future<void> _openPaywallThenDiscount(
+  BuildContext context,
+  List<StoreOffer> offers, {
+  String? zoneId,
+}) async {
+  final regular = offers
+      .where((o) => !o.id.contains('discount'))
+      .toList(growable: false);
+  final discounts = offers
+      .where((o) => o.id.contains('discount'))
+      .toList(growable: false);
+  final done = await _openOffer(
+    context,
+    regular.isEmpty ? offers : regular,
+    zoneId: zoneId,
+  );
+  if (done == true || !context.mounted || proActive()) return;
+  // With no store prices at all the discount page still opens (benefits +
+  // unavailable message) so the flow is the same everywhere; with prices
+  // it carries only the real yearly_discount / lifetime_discount products.
+  await _openOffer(context, discounts, zoneId: zoneId, isDiscount: true);
 }
 
 StoreOffer? purchasableOffer(List<StoreOffer>? offers) => offers
@@ -236,29 +265,23 @@ class PurchaseIntro {
     }
     if (!context.mounted) return;
     final all = offers() ?? [offer];
-    await _openOffer(context, all);
-    // Muhammad's paywall rule (all apps): closing the first paywall
-    // immediately shows the discount offer with the real discount
-    // products/prices; closing that goes home.
-    if (!context.mounted || proActive()) return;
-    final discounts = all
-        .where((o) => o.id.contains('discount'))
-        .toList(growable: false);
-    if (discounts.isNotEmpty) {
-      await _openOffer(context, discounts);
-    }
+    await _openPaywallThenDiscount(context, all);
   }
 }
 
-Future<void> _openOffer(
+/// Returns true when the user bought Pro or unlocked with a rewarded ad,
+/// so no discount page follows a completed action.
+Future<bool?> _openOffer(
   BuildContext context,
   List<StoreOffer> offers, {
   String? zoneId,
+  bool isDiscount = false,
 }) async {
   ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => _ProPage(offers: offers, zoneId: zoneId),
+  return Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (_) =>
+          _ProPage(offers: offers, zoneId: zoneId, isDiscount: isDiscount),
     ),
   );
 }
@@ -306,9 +329,14 @@ String planLabel(BuildContext context, String id) {
 bool isSubscription(String id) => !id.contains('lifetime');
 
 class _ProPage extends ConsumerStatefulWidget {
-  const _ProPage({required this.offers, this.zoneId});
+  const _ProPage({
+    required this.offers,
+    this.zoneId,
+    this.isDiscount = false,
+  });
   final List<StoreOffer> offers;
   final String? zoneId;
+  final bool isDiscount;
   @override
   ConsumerState<_ProPage> createState() => _ProPageState();
 }
@@ -332,7 +360,7 @@ class _ProPageState extends ConsumerState<_ProPage> {
     setState(() => opening = true);
     try {
       await offer.openPurchase();
-      if (mounted && proActive()) Navigator.of(context).pop();
+      if (mounted && proActive()) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -350,7 +378,7 @@ class _ProPageState extends ConsumerState<_ProPage> {
     if (!mounted) return;
     setState(() => opening = false);
     if (ok && proActive()) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } else {
       ScaffoldMessenger.of(
         context,
@@ -368,7 +396,7 @@ class _ProPageState extends ConsumerState<_ProPage> {
     switch (outcome) {
       case RewardedOutcome.earned:
         await ref.read(rewardedUnlocksProvider.notifier).unlock(zoneId);
-        if (mounted) Navigator.of(context).pop();
+        if (mounted) Navigator.of(context).pop(true);
       case RewardedOutcome.dismissed:
         ScaffoldMessenger.of(
           context,
@@ -389,9 +417,11 @@ class _ProPageState extends ConsumerState<_ProPage> {
         .where((o) => o.id == selectedId)
         .firstOrNull;
     return FocusPage(
-      title: l.proTitle,
-      icon: Icons.workspace_premium_outlined,
-      description: l.proBilling,
+      title: widget.isDiscount ? l.discountTitle : l.proTitle,
+      icon: widget.isDiscount
+          ? Icons.local_offer_outlined
+          : Icons.workspace_premium_outlined,
+      description: widget.isDiscount ? l.discountBody : l.proBilling,
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),

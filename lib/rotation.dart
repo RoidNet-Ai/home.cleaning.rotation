@@ -128,6 +128,7 @@ class RotationData {
     this.lastActiveDay,
     this.freezeWeek,
     this.skipped = const {},
+    this.turnShift = 0,
   });
   final Map<String, int> last;
   final Set<String> disabled;
@@ -147,6 +148,9 @@ class RotationData {
   final int? freezeWeek;
   // Tasks put off today (skip/later), taskId -> day.
   final Map<String, int> skipped;
+  // Manual turn swaps: added to the day number when picking today's turn,
+  // so swapping today also moves tomorrow to the next person.
+  final int turnShift;
 
   RotationData copyWith({
     Map<String, int>? last,
@@ -167,6 +171,7 @@ class RotationData {
     int? lastActiveDay,
     int? freezeWeek,
     Map<String, int>? skipped,
+    int? turnShift,
   }) => RotationData(
     last: last ?? this.last,
     disabled: disabled ?? this.disabled,
@@ -185,6 +190,7 @@ class RotationData {
     lastActiveDay: lastActiveDay ?? this.lastActiveDay,
     freezeWeek: freezeWeek ?? this.freezeWeek,
     skipped: skipped ?? this.skipped,
+    turnShift: turnShift ?? this.turnShift,
   );
 
   factory RotationData.decode(String? source) {
@@ -219,6 +225,7 @@ class RotationData {
       lastActiveDay: m['lastActiveDay'] as int?,
       freezeWeek: m['freezeWeek'] as int?,
       skipped: ((m['skipped'] as Map?) ?? const {}).cast<String, int>(),
+      turnShift: m['turnShift'] as int? ?? 0,
     );
   }
 
@@ -239,6 +246,7 @@ class RotationData {
     'lastActiveDay': lastActiveDay,
     'freezeWeek': freezeWeek,
     'skipped': skipped,
+    'turnShift': turnShift,
   });
 }
 
@@ -300,11 +308,41 @@ class RotationStore extends AsyncNotifier<RotationData> {
     await _save(old.copyWith(members: [...old.members, clean]));
   }
 
+  /// Removes one name only. Everyone else's points and history stay.
   Future<void> removeMember(String name) async {
     final old = state.requireValue;
     await _save(
       old.copyWith(members: old.members.where((m) => m != name).toList()),
     );
+  }
+
+  /// Renames a member and moves their past points to the new name, so
+  /// editing a name never loses the weekly race history.
+  Future<void> renameMember(String oldName, String newName) async {
+    final old = state.requireValue;
+    final clean = newName.trim();
+    if (clean.isEmpty || clean == oldName) return;
+    if (old.members.contains(clean)) return;
+    await _save(
+      old.copyWith(
+        members: [
+          for (final m in old.members) m == oldName ? clean : m,
+        ],
+        log: [
+          for (final c in old.log)
+            c.member == oldName
+                ? Completion(c.day, clean, c.points, c.taskId)
+                : c,
+        ],
+      ),
+    );
+  }
+
+  /// Passes today's turn to the next person.
+  Future<void> swapTurn() async {
+    final old = state.requireValue;
+    if (old.members.length < 2) return;
+    await _save(old.copyWith(turnShift: old.turnShift + 1));
   }
 
   /// One task, done. Updates dirtiness, points, the weekly race log and the
@@ -708,8 +746,13 @@ Map<String, int> weeklyPoints(RotationData data, int today) {
 int totalPoints(RotationData data) =>
     data.log.fold(0, (sum, c) => sum + c.points);
 
-/// Whose turn today is, rotating by day. Null when solo.
+/// Whose turn today is, rotating by day (plus manual swaps).
+/// Null when no names were added yet.
 String? turnToday(RotationData data, int today) {
   if (data.members.isEmpty) return null;
-  return data.members[today % data.members.length];
+  return data.members[(today + data.turnShift) % data.members.length];
 }
+
+/// Whose turn tomorrow is, so the family page can explain the rotation.
+String? turnTomorrow(RotationData data, int today) =>
+    turnToday(data, today + 1);

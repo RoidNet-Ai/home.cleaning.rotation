@@ -13,7 +13,8 @@ abstract final class AppConfig {
   static const localeKey = 'app.locale';
   static const appearanceKey = 'app.appearance';
   static const contactEmail = 'info@roidnet.com';
-  static const contactPhone = '+905510185488';
+  // The owner's Syrian WhatsApp number. It is never shown as text in the
+  // app: the only contact entry is a WhatsApp button that opens a chat.
   static const whatsappNumber = '+963933025098';
   static const appStoreId = '';
 
@@ -28,9 +29,16 @@ abstract final class AppConfig {
     'id': packageName,
     'utm_source': packageSuffix,
   });
-  static Uri whatsappChat(String message) => Uri.https(
-    'wa.me',
-    '/${whatsappNumber.replaceAll('+', '')}',
-    {'text': message},
-  );
+  /// The ready WhatsApp message from the RoidNet skill
+  /// (flutter/reference/roidnet-standards.md, getWhatsappUrl), verbatim.
+  static Uri getWhatsappUrl(String languageCode) {
+    final isArabic = languageCode == 'ar';
+    final appName = isArabic ? nameAr : nameEn;
+    final message = isArabic
+        ? 'السلام عليكم، أنا قادم من تطبيق ($appName) وأرغب في الاستفسار عن خدمات تطوير التطبيقات مخصصة.'
+        : 'Hello, I am coming from ($appName) app and I want to inquire about custom app development services.';
+    return Uri.https('wa.me', '/${whatsappNumber.replaceAll('+', '')}', {
+      'text': message,
+    });
+  }
 }

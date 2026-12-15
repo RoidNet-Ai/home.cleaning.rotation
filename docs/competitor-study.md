@@ -40,11 +40,11 @@ timer → Done → home cleanliness % visibly rises.
 ## Decisions recorded
 - Feedback is lightweight mailto/WhatsApp (no Firebase/Firestore), so Data
   Safety / App Privacy do not change.
-- Native ads are DEFERRED: they need platform native-ad factories on both
-  Android and iOS; iOS factory code cannot be verified without a Mac, and a
-  broken factory risks the iOS build. Banner + interstitial + app-open +
-  rewarded (all wired, preloaded, capped) ship in 1.1.0; the native unit ids
-  stay in AdConfig for a later, verified addition. Not claimed as shipped.
+- Native ads: shipped in 1.1.1 as a labelled template native ad inside
+  the rooms list (collapses with no fill, Pro removes it), completing all
+  five formats: banner above the bottom bar, native in the list,
+  interstitial after a finished session, app-open on warm resume and
+  rewarded as the visible unlock entry.
 - Unity mediation adapter (`gma_mediation_unity`) is included per ads.md;
   whether Unity is configured as a bidding source in the AdMob dashboard is an
   account-side setting, not something code can prove.
