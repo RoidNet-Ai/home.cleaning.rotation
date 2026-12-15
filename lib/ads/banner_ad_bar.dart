@@ -60,7 +60,9 @@ class _BannerAdBarState extends State<BannerAdBar> {
     AdSize size = AdSize.banner;
     try {
       final width = MediaQuery.sizeOf(context).width.truncate();
-      final adaptive = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
+      // Anchored adaptive (not the large variant: 128dp tall eats the screen).
+      // ignore: deprecated_member_use
+      final adaptive = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
         width,
       ).timeout(const Duration(seconds: 5));
       if (adaptive != null) size = adaptive;

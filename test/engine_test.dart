@@ -20,8 +20,8 @@ void main() {
     const data = RotationData(last: {'kitchen.1': 100});
     expect(dirtiness(data, kitchen.tasks[0], 100), 0);
     expect(dirtiness(data, kitchen.tasks[0], 101), 1);
-    expect(dirtiness(data, kitchen.tasks[1], 101), 0.85);
-    expect(roomCleanliness(data, kitchen, 100), closeTo(0.575, 0.001));
+    expect(dirtiness(data, kitchen.tasks[1], 101), 0.7);
+    expect(roomCleanliness(data, kitchen, 100), closeTo(0.65, 0.001));
   });
 
   test('pickNextTask chooses dirtiest fitting the budget, skips skipped', () {

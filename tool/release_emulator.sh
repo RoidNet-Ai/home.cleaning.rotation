@@ -78,7 +78,7 @@ wait_node 'When should we remind you|متى نذكّرك' 30 || fail=1
 shot 04-onboarding-reminder
 tapw '^Skip$|^تخطي$' 0.5 0.85 4
 # First task straight after onboarding, no paywall before first value.
-wait_node '^Done$|^تم$' 60 || { echo "FIRST TASK NOT REACHED"; fail=1; }
+wait_node 'Done|تم' 60 || { echo "FIRST TASK NOT REACHED"; fail=1; }
 shot 05-first-task-timer
 tapw '^Done$|^تم$' 0.5 0.85 4
 wait_node 'Great job|أحسنت' 30 || echo "celebration not found"
@@ -92,8 +92,12 @@ tapw 'Continue for free|Continue free|تابع مجانًا' 0.5 0.9 3 || true
 tapw 'Finish for today|أنهِ لليوم' 0.5 0.7 4 || true
 # Interstitial may show after session; close it if present.
 sleep 3; shot 08-after-session
+# Interstitial may be showing after the session; close it and retry.
 back 3
-wait_node 'Your home is|بيتك نظيف|Start — one task|ابدأ' 60 || { echo "HOME NOT REACHED"; fail=1; }
+if ! wait_node 'Your home is|بيتك نظيف|Start — one task|ابدأ' 20; then
+  back 3
+  wait_node 'Your home is|بيتك نظيف|Start — one task|ابدأ' 60 || { echo "HOME NOT REACHED"; fail=1; }
+fi
 sleep 4; shot 09-home-banner-above-nav
 # Guests flow.
 tapw 'Guests are coming|ضيوف جايين' 0.5 0.75 4

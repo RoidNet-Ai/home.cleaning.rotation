@@ -582,7 +582,7 @@ List<Plan> recommend({
 /// mostly dirty, not fully, so a new home does not read as 0% clean.
 double dirtiness(RotationData data, Chore task, int today) {
   final day = data.last[task.id];
-  if (day == null) return 0.85;
+  if (day == null) return 0.7;
   final elapsed = today - day;
   if (elapsed <= 0) return 0;
   final ratio = elapsed / task.repeatDays;

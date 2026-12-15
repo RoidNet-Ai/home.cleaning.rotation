@@ -181,7 +181,9 @@ Future<void> openProOffer(
       ref.read(proOffersProvider).asData?.value ??
       await ref.read(proOffersProvider.future);
   if (!context.mounted) return;
-  if (offers.isEmpty && zoneId == null) return;
+  // Always open: a dead tap when the store has no prices yet (emulator, no
+  // Play account) reads as a broken app. The page shows benefits, the
+  // unavailable message, rewarded unlock and restore.
   await _openOffer(context, offers, zoneId: zoneId);
 }
 
@@ -405,6 +407,10 @@ class _ProPageState extends ConsumerState<_ProPage> {
             leading: const Icon(Icons.check),
             title: Text(ar ? b.ar : b.en),
           ),
+        if (widget.offers.isEmpty) ...[
+          const SizedBox(height: 12),
+          Text(l.proError, style: Theme.of(context).textTheme.bodyLarge),
+        ],
         const SizedBox(height: 12),
         RadioGroup<String>(
           groupValue: selectedId,
