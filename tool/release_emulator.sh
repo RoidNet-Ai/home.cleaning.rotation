@@ -172,7 +172,7 @@ wait_node 'بيتك نظيف|Your home is' 60 || { echo "HOME NOT REACHED"; fail
 sleep 3; shot 10-home-banner-above-nav; assert_no_eastern home
 adb shell input swipe 540 1700 540 800 300; sleep 2
 shot 11-home-rewarded-entry
-tap_exact '^الغرف(\\\\n|$)|^Rooms(\\\\n|$)' 4 || fail=1
+tap_exact '^الغرف(\\n|$)|^Rooms(\\n|$)' 4 || fail=1
 wait_node 'غرف بيتك|Your rooms' 30 || fail=1
 shot 12-rooms
 adb shell input swipe 540 1800 540 700 400; sleep 2
@@ -181,7 +181,7 @@ wait_log 'AdsInit: native loaded' 60 || echo "native not loaded (no-fill?)"
 shot 13-rooms-native-ad; save_dump 13-rooms-native-ad
 if has_node '^إعلان$|^Ad$'; then echo "native ad label visible"; else echo "native label not in dump (ad may be below fold)"; fi
 # Family: explanation, add two names, today's turn, swap, edit, delete.
-tap_exact '^العائلة(\\\\n|$)|^Family(\\\\n|$)' 4 || fail=1
+tap_exact '^العائلة(\\n|$)|^Family(\\n|$)' 4 || fail=1
 sleep 2; shot 14-family-intro; assert_no_eastern family
 wait_node 'أضف أسماء العائلة|Add your family names' 20 || { echo "FAMILY INTRO MISSING"; fail=1; }
 add_member() {
@@ -220,7 +220,7 @@ tap_exact '^حذف$|^Delete$' 3 || fail=1
 shot 21-family-after-delete
 assert_no_eastern family-after
 # Settings + paywall/discount + WhatsApp card.
-tap_exact '^الإعدادات(\\\\n|$)|^Settings(\\\\n|$)' 4 || fail=1
+tap_exact '^الإعدادات(\\n|$)|^Settings(\\n|$)' 4 || fail=1
 wait_node 'الترقية إلى Pro|Upgrade to Pro|المظهر|Appearance' 30 || fail=1
 shot 22-settings-arabic; assert_no_eastern settings; assert_no_phone settings
 if tap_exact 'الترقية إلى Pro|Upgrade to Pro' 5; then
