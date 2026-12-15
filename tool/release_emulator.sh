@@ -11,11 +11,12 @@ pkg=com.roidnet.home.cleaning.rotation
 out=build/release-emulator
 mkdir -p "$out"
 fail=0
-shot() { adb exec-out screencap -p > "$out/$1.png" || true; echo "captured $1"; }
+shot() { timeout 20 adb exec-out screencap -p > "$out/$1.png" || true; echo "captured $1 $(date +%T)"; }
 back() { adb shell input keyevent 4 || true; sleep "${1:-2}"; }
 dump_ui() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+  # uiautomator can hang on ad webviews; never let one dump stall the walk.
+  timeout 15 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  timeout 15 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
 }
 find_node() {
   dump_ui
