@@ -613,7 +613,6 @@ class _RoomsState extends ConsumerState<RoomsPage> {
     builder: (context, _) => withRotation(ref, context, (rooms, data) {
       final l = context.l;
       final available = rooms.where((r) => r.routine).toList();
-      final pro = proActive();
       final enabled = available
           .where((r) => !data.disabled.contains(r.id))
           .length;
@@ -684,7 +683,6 @@ class PacksPage extends ConsumerWidget {
     animation: ProStore.instance,
     builder: (context, _) => withRotation(ref, context, (rooms, data) {
       final l = context.l;
-      final pro = proActive();
       final today = dayNumber(ref.watch(clockProvider)());
       // A checklist row says how far it got and when it last moved: the same
       // "when was this" a person asks of a saved document, asked of a

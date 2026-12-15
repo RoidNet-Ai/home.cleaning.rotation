@@ -392,23 +392,29 @@ class _ProPageState extends ConsumerState<_ProPage> {
             title: Text(ar ? b.ar : b.en),
           ),
         const SizedBox(height: 12),
-        for (final offer in widget.offers)
-          RadioListTile<String>(
-            contentPadding: EdgeInsets.zero,
-            value: offer.id,
-            groupValue: selectedId,
-            onChanged: opening
-                ? null
-                : (v) => setState(() => selectedId = v),
-            title: Text(planLabel(context, offer.id)),
-            subtitle: Text(
-              isSubscription(offer.id) ? l.planAutoRenew : l.planOneTime,
-            ),
-            secondary: Text(
-              offer.price,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+        RadioGroup<String>(
+          groupValue: selectedId,
+          onChanged: (v) {
+            if (!opening) setState(() => selectedId = v);
+          },
+          child: Column(
+            children: [
+              for (final offer in widget.offers)
+                RadioListTile<String>(
+                  contentPadding: EdgeInsets.zero,
+                  value: offer.id,
+                  title: Text(planLabel(context, offer.id)),
+                  subtitle: Text(
+                    isSubscription(offer.id) ? l.planAutoRenew : l.planOneTime,
+                  ),
+                  secondary: Text(
+                    offer.price,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+            ],
           ),
+        ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: opening || selected == null
