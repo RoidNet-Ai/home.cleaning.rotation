@@ -26,7 +26,7 @@ try: root = ET.parse('/tmp/ui.xml').getroot()
 except Exception: sys.exit(0)
 pat = re.compile(sys.argv[1])
 for node in root.iter('node'):
-    text = (node.get('text') or '') + ' ' + (node.get('content-desc') or '')
+    text = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if text.strip() and pat.search(text) and m:
         print((int(m.group(1))+int(m.group(3)))//2, (int(m.group(2))+int(m.group(4)))//2)
@@ -126,7 +126,7 @@ h = int(re.search(r'(\d+)x(\d+)', size).group(2))
 root = ET.parse('/tmp/ui.xml').getroot()
 texts = {}
 for node in root.iter('node'):
-    text = (node.get('text') or '').strip()
+    text = ((node.get('text') or '') or (node.get('content-desc') or '')).strip()
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if text and m:
         texts[text] = tuple(int(x) for x in m.groups())
