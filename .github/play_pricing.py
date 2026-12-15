@@ -94,7 +94,7 @@ def inspect():
 
 
 def apply_sub(suffix, t):
-    pid = f'{pkg}.{suffix}'
+    pid = suffix
     r = s.get(f'{B}/subscriptions/{pid}')
     print(suffix, 'READ', r.status_code)
     if not r.ok:
@@ -126,7 +126,7 @@ def apply_sub(suffix, t):
 
 
 def apply_otp(suffix, t):
-    pid = f'{pkg}.{suffix}'
+    pid = suffix
     r = s.get(f'{B}/oneTimeProducts/{pid}')
     print(suffix, 'READ', r.status_code)
     if not r.ok:

@@ -42,7 +42,7 @@ subs,otps=inspect()
 if mode!='apply': sys.exit(0)
 ok=True
 for suf in ('pro_weekly','pro_monthly','pro_yearly','pro_yearly_discount'):
-    pid=f'{pkg}.{suf}'
+    pid=suf
     if pid in subs:
         print(suf,'exists')
         for bp in subs[pid].get('basePlans',[]):
@@ -63,7 +63,7 @@ for suf in ('pro_weekly','pro_monthly','pro_yearly','pro_yearly_discount'):
         r=s.post(f'{B}/subscriptions/{pid}/basePlans/{bp_id}:activate',json={})
         print(' ACTIVATE',bp_id,r.status_code,r.text[:500]); ok=ok and r.ok
 for suf in ('pro_lifetime','pro_lifetime_discount'):
-    pid=f'{pkg}.{suf}'
+    pid=suf
     if pid in otps:
         print(suf,'exists')
         for po in otps[pid].get('purchaseOptions',[]):
