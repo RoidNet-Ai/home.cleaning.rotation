@@ -12,17 +12,23 @@ the version before the rebuild.
 
 ## Proven by a real run
 
-- The pre-rebuild app (commit 70391ad, run 49236312190): `flutter analyze`
-  clean, 84 tests passing, the walk passing on a device, the frame check
-  passing with its two counts, and the Gradle cache restoring from its key.
-- The workflow wiring itself: the walk runs through tools/walk_emulator.sh and
-  the frames are checked by tools/check_frames.sh, both on every dispatch.
+- The suite: 19 tests across 7 files, analyze clean (run 49733634148). The five
+  guards are in that count, so they run on a runner and not only locally.
+- The pre-rebuild app (commit 70391ad, run 49236312190): the walk passing on a
+  device, the frame check passing with its two counts, and the Gradle cache
+  restoring from its key.
 
-## Not yet proven for the rebuilt app
+## Not proven for the rebuilt app, and the run says so
 
-- The suite: 19 tests across 7 files, run locally only. The next dispatched run
-  is the first that can prove it on a runner.
-- The screens: no frame of the rebuilt app has been photographed by the walk.
+- The screens. The rebuilt walk (integration_test/screens_test.dart, 22 lines)
+  boots the app, waits, and asserts that either onboarding or the home bar is
+  there. It takes no screenshots at all: there are zero takeScreenshot calls in
+  it. Run 49733634148 therefore failed at "Check the frames are screens and not
+  a splash" with "no screenshots directory, so there is nothing to check", and
+  the screenshots artifact was empty. That failure is the frame check working:
+  the walk reported success while producing no evidence.
+- Until a walk for the rebuilt app exists, the emulator job cannot be green and
+  nothing about the rebuilt screens is proven on a device.
 
 ## Only covered by a unit test, never run for real
 
