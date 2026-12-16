@@ -767,12 +767,19 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.play_circle_outline, size: 32),
+                // The room on one line and the offer on the next, with the verb
+                // in it: a dash chain of three labels asks the reader to
+                // assemble the offer, and this card's whole job is to be pressed.
                 title: Text(
-                  '${locked.label(arabic(context))} — ${l.watchToOpen}',
+                  locked.label(arabic(context)),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
+                ),
+                subtitle: Text(
+                  l.watchToOpen,
+                  style: const TextStyle(fontSize: 16),
                 ),
                 onTap: () => watchRewardedFor(context, ref, locked.id),
               ),
