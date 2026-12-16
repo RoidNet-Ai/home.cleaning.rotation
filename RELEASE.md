@@ -12,23 +12,22 @@ the version before the rebuild.
 
 ## Proven by a real run
 
-- The suite: 19 tests across 7 files, analyze clean (run 49733634148). The five
-  guards are in that count, so they run on a runner and not only locally.
-- The pre-rebuild app (commit 70391ad, run 49236312190): the walk passing on a
-  device, the frame check passing with its two counts, and the Gradle cache
-  restoring from its key.
+- The suite and the screens: run 49753011957 on 68843ac. `flutter analyze`
+  clean, 21 tests passing on a runner (the five guards included), the walk
+  passing on a device, the frame check passing with 8 app frames all at or over
+  the size floor and 70 whole-display frames of which 65 differ from the launch
+  frame, and both Gradle caches restoring or saving.
+- The walk itself: it starts on a fresh install, walks the four onboarding
+  steps, and photographs each screen, the first task the app opens by itself,
+  the celebration, and home after the finish button.
 
-## Not proven for the rebuilt app, and the run says so
+## The defect the walk found
 
-- The screens. The rebuilt walk (integration_test/screens_test.dart, 22 lines)
-  boots the app, waits, and asserts that either onboarding or the home bar is
-  there. It takes no screenshots at all: there are zero takeScreenshot calls in
-  it. Run 49733634148 therefore failed at "Check the frames are screens and not
-  a splash" with "no screenshots directory, so there is nothing to check", and
-  the screenshots artifact was empty. That failure is the frame check working:
-  the walk reported success while producing no evidence.
-- Until a walk for the rebuilt app exists, the emulator job cannot be green and
-  nothing about the rebuilt screens is proven on a device.
+The finish-day button awaited the interstitial before it popped, so on a device
+with no ad SDK key the celebration screen sat there and the tap did nothing.
+Fixed in 7e1900c: navigation never waits on an ad, unconfigured ads answer at
+once, and a stuck platform read gives up after a second. test/ads_guard_test.dart
+holds both halves of that shut.
 
 ## Only covered by a unit test, never run for real
 
