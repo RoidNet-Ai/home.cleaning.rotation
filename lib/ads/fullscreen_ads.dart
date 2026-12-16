@@ -176,11 +176,19 @@ abstract final class FullScreenAds {
   /// Only after a finished day/session. At most once per 3 minutes, 3/day,
   /// and never right after another full-screen ad.
   static Future<void> maybeShowInterstitial() async {
+    // No SDK key means no interstitial can ever load. Return at once instead of
+    // walking a consent path that has already ended: that wait is what froze
+    // the finish button on the celebration screen.
+    if (!AdConfig.isConfigured || AdsInit.state == AdsState.unconfigured) return;
     if (_blocked) return;
     if (DateTime.now().difference(_lastFullScreenClosed).inSeconds < 30) {
       return;
     }
-    if (!await _interAllowed()) return;
+    // A caller may be finishing a session; a stuck platform read must not
+    // become a stuck screen.
+    final allowed = await _interAllowed()
+        .timeout(const Duration(seconds: 1), onTimeout: () => false);
+    if (!allowed) return;
     final ad = _interstitial;
     if (ad == null) {
       unawaited(preloadInterstitial());

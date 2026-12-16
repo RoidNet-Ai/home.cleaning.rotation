@@ -20,6 +20,10 @@ class AdsInit {
     Duration timeout = const Duration(seconds: 20),
   }) async {
     if (adsReady.value) return true;
+    // Unconfigured is terminal, not pending: with no SDK key nothing will ever
+    // become ready, so waiting the full timeout for it is how a route change
+    // ends up hostage to an ad that cannot exist. Answer now.
+    if (state == AdsState.unconfigured) return false;
     try {
       return await _done.future.timeout(timeout);
     } on TimeoutException {

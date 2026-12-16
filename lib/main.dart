@@ -942,10 +942,13 @@ class _TaskPageState extends ConsumerState<TaskPage> {
                   )
                 else
                   FilledButton(
-                    onPressed: () async {
-                      // Interstitial only after a finished session, capped.
-                      await FullScreenAds.maybeShowInterstitial();
-                      if (context.mounted) Navigator.of(context).pop();
+                    onPressed: () {
+                      // Navigation never waits on an ad. The celebration closes
+                      // now and the interstitial, if one is going to show, is
+                      // fired without this route waiting on it: awaiting it is
+                      // what left the finish button doing nothing at all.
+                      Navigator.of(context).pop();
+                      unawaited(FullScreenAds.maybeShowInterstitial());
                     },
                     child: Text(
                       l.finishDay,
