@@ -67,8 +67,23 @@ void main() {
     await until(t, find.text(l.nextTask));
     await capture(t, 'cleaning-task-done-ar');
 
+    // Finishing the day should land back on home. On the first device run it
+    // did not, and a 40 second wait could not say whether the button was dead,
+    // whether the app went back to onboarding underneath, or whether it simply
+    // needed longer. Give it eight seconds, photograph whatever is on screen,
+    // and fail with which of those three it actually was.
     await t.tap(find.text(l.finishDay));
-    await until(t, find.text(l.homeTitle), timeout: const Duration(seconds: 40));
+    await t.pump(const Duration(seconds: 8));
+    await capture(t, 'cleaning-after-finish-ar');
+    if (find.text(l.homeTitle).evaluate().isEmpty) {
+      final stillCelebrating = find.text(l.nextTask).evaluate().isNotEmpty;
+      final backOnOnboarding = find.text(l.onbReminder).evaluate().isNotEmpty;
+      fail(
+        'after tapping "${l.finishDay}" the app did not reach home: '
+        'celebration still on screen=$stillCelebrating, '
+        'onboarding still on screen=$backOnOnboarding',
+      );
+    }
     await capture(t, 'cleaning-home-ar');
   });
 }
