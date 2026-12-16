@@ -73,17 +73,14 @@ void main() {
     // needed longer. Give it eight seconds, photograph whatever is on screen,
     // and fail with which of those three it actually was.
     await t.tap(find.text(l.finishDay));
-    await t.pump(const Duration(seconds: 8));
+    // Home is the shell with its bottom bar, not one headline: the home screen
+    // asks its own question (chooseMinutes) and never shows homeTitle, which
+    // belongs to a different screen. Waiting on the bar is waiting on the thing
+    // that is actually there.
+    await until(t, find.byType(NavigationBar), timeout: const Duration(seconds: 20));
     await capture(t, 'cleaning-after-finish-ar');
-    if (find.text(l.homeTitle).evaluate().isEmpty) {
-      final stillCelebrating = find.text(l.nextTask).evaluate().isNotEmpty;
-      final backOnOnboarding = find.text(l.onbReminder).evaluate().isNotEmpty;
-      fail(
-        'after tapping "${l.finishDay}" the app did not reach home: '
-        'celebration still on screen=$stillCelebrating, '
-        'onboarding still on screen=$backOnOnboarding',
-      );
-    }
+    expect(find.text(l.chooseMinutes), findsWidgets,
+        reason: 'home has to be showing its own question, not a leftover screen');
     await capture(t, 'cleaning-home-ar');
   });
 }
