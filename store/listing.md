@@ -8,5 +8,5 @@ Default language English (US); Arabic full listing (Play `ar`, Apple `ar-SA`).
 - Category Lifestyle; copyright `2026 RoidNet`; contact info@roidnet.com
 - Privacy https://roidnet.com/links/app-privacy.html · Terms of Use (EULA) https://roidnet.com/links/app-terms.html (footer in every description)
 - Contains ads: yes (AdMob banner+rewarded, free version). IAP: yes, six Pro products (see docs/store/store-forms.md).
-- Claims checked: 142 tasks = 103 routine (10 rooms) + 39 checklists (6); free 58 = 46 + 12; sessions 10/20/40 minutes.
+- Claims checked: 142 tasks = 103 routine (10 rooms) + 39 checklists (6); free 58 = 46 + 12; sessions 5/15/30 minutes.
 - Images: Play 8 designed phone screenshots + feature graphic per language + icon (09/10 kept in Apple set); Apple 10 designed screenshots per locale/size + header 3840x1646 + search 3840x2560 per locale.
