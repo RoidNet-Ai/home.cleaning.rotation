@@ -35,6 +35,8 @@ jobs:
       - run: flutter pub get
       - name: Fleet rules guard (Latin digits, no visible phone, WhatsApp text)
         run: python3 tools/rules_guard.py
+      - name: Store listing guard (no template copy, Android and iOS agree)
+        run: python3 tools/listing_guard.py
       - name: Locale content gate
         run: python3 tools/l10n_content_gate.py
       - run: flutter analyze
