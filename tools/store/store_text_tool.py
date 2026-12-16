@@ -65,8 +65,18 @@ PU = ("https://androidpublisher.googleapis.com/upload/androidpublisher/v3"
       f"/applications/{PKG}")
 
 
+def play_edit(s):
+    for i in range(4):
+        e = s.post(PB + "/edits", json={})
+        if e.ok or e.status_code < 500:
+            return e
+        print("PLAY edit retry", i, e.status_code)
+        time.sleep(10)
+    return e
+
+
 def play_read(s, label):
-    e = s.post(PB + "/edits", json={})
+    e = play_edit(s)
     print(label, "PLAY edit", e.status_code)
     if not e.ok:
         FAIL.append("play edit " + e.text[:300])
@@ -109,7 +119,7 @@ def play_read(s, label):
 
 
 def play_fix(s):
-    e = s.post(PB + "/edits", json={})
+    e = play_edit(s)
     print("FIX PLAY edit", e.status_code)
     e.raise_for_status()
     eid = e.json()["id"]
@@ -121,6 +131,12 @@ def play_fix(s):
     print("FIX PLAY details", r.status_code, r.text[:300] if not r.ok else "")
     if not r.ok:
         FAIL.append("play details")
+    lst = s.get(f"{PB}/edits/{eid}/listings")
+    for loc in (lst.json().get("listings", []) if lst.ok else []):
+        if loc.get("language") not in ("en-US", "ar") and not loc.get("title"):
+            r = s.delete(f"{PB}/edits/{eid}/listings/{loc['language']}")
+            print("FIX PLAY delete empty listing", loc["language"],
+                  r.status_code, r.text[:200] if not r.ok else "")
     notes = []
     for code, folder in (("en-US", "en-US"), ("ar", "ar")):
         m = f"fastlane/metadata/android/{folder}"
@@ -251,13 +267,14 @@ def apple_read(label):
             flags(f"apple name {a.get('locale')}", a.get("name") or "")
             flags(f"apple subtitle {a.get('locale')}",
                   a.get("subtitle") or "")
-    s, d = asc("GET", f"/v2/appAvailabilities/{app['id']}",
-               include="territoryAvailabilities")
-    terr = [i for i in d.get("included", [])
-            if i["type"] == "territoryAvailabilities"]
-    avail = sum(1 for i in terr if i["attributes"].get("available"))
-    print(label, "APPLE availability", s, "territories", len(terr),
-          "available", avail)
+    s, d = asc("GET", f"/v2/appAvailabilities/{app['id']}")
+    tas = asc_all(f"/v2/appAvailabilities/{app['id']}"
+                  "/territoryAvailabilities") if s < 300 else []
+    avail = sum(1 for i in tas if i["attributes"].get("available"))
+    print(label, "APPLE availability", s, "territories", len(tas),
+          "available", avail, "availableInNewTerritories",
+          (d.get("data") or {}).get("attributes", {})
+          .get("availableInNewTerritories"))
     for ver in asc_all(f"/v1/apps/{app['id']}/appStoreVersions"):
         va = ver["attributes"]
         print(label, "APPLE version", va.get("versionString"),
@@ -308,18 +325,14 @@ def apple_read(label):
             print(label, "APPLE reviewNotes", repr(a.get("notes")))
         else:
             print(label, "APPLE reviewDetail", s, json.dumps(d)[:300])
-        for ep in ("appStoreVersionCreativeAssetPlacements",
-                   "creativeAssetPlacements"):
-            s, d = asc("GET", f"/v1/appStoreVersions/{ver['id']}/{ep}")
-            print(label, "APPLE placements", ep, s,
-                  len(d.get("data", [])) if s < 300 else
-                  json.dumps(d)[:200])
-            if s < 300:
-                for p in d.get("data", []):
-                    print(label, "APPLE placement",
-                          json.dumps(p.get("attributes", {}),
-                                     ensure_ascii=False)[:400])
-                break
+        for loc in asc_all(f"/v1/appStoreVersions/{ver['id']}"
+                           "/appStoreVersionLocalizations"):
+            pls = asc_all(f"/v1/appStoreVersionLocalizations/{loc['id']}"
+                          "/placements", limit=50)
+            print(label, "APPLE placements",
+                  loc["attributes"].get("locale"),
+                  sorted(p["attributes"].get("placementType")
+                         for p in pls))
     return app
 
 
@@ -328,6 +341,36 @@ def apple_fix():
     if not app:
         FAIL.append("apple app missing")
         return
+    territories = asc_all("/v1/territories")
+    tas = asc_all(f"/v2/appAvailabilities/{app['id']}"
+                  "/territoryAvailabilities")
+    avail = sum(1 for i in tas if i["attributes"].get("available"))
+    print("FIX APPLE availability territories", len(territories),
+          "listed", len(tas), "available", avail)
+    if avail < len(territories):
+        rels, included = [], []
+        for i, terr in enumerate(territories):
+            key = "${ta%d}" % i
+            rels.append({"type": "territoryAvailabilities", "id": key})
+            included.append(
+                {"type": "territoryAvailabilities", "id": key,
+                 "attributes": {"available": True},
+                 "relationships": {"territory": {
+                     "data": {"type": "territories", "id": terr["id"]}}}})
+        s, d = asc("POST", "/v2/appAvailabilities",
+                   {"data": {"type": "appAvailabilities",
+                             "attributes": {
+                                 "availableInNewTerritories": True},
+                             "relationships": {
+                                 "app": {"data": {"type": "apps",
+                                                  "id": app["id"]}},
+                                 "territoryAvailabilities":
+                                     {"data": rels}}},
+                    "included": included})
+        print("FIX APPLE availability POST all", s,
+              json.dumps(d)[:400] if s >= 300 else "")
+        if s >= 300:
+            FAIL.append(f"apple availability {s}")
     for info in asc_all(f"/v1/apps/{app['id']}/appInfos"):
         for loc in asc_all(f"/v1/appInfos/{info['id']}/appInfoLocalizations"):
             locale = loc["attributes"].get("locale")
