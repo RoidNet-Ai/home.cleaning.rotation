@@ -28,7 +28,7 @@ Updated 2026-12-15. Copy-ready answers for every store field; API-fillable field
 
 ## Apple declarations
 - Age rating: 4+ (all questionnaire items None/No; no unrestricted web access, no UGC).
-- App Privacy: Device ID collected, linked to user? No — used for third-party advertising and analytics via AdMob/RevenueCat; Coarse Location collected for third-party advertising (AdMob); Purchase History collected for app functionality (RevenueCat entitlement). Tracking: yes per PrivacyInfo.xcprivacy (googleads.g.doubleclick.net, pagead2.googlesyndication.com) — declare tracking consistently with the privacy manifest.
+- App Privacy: Device ID, Advertising Data, Product Interaction, Coarse Location, Performance Data and Other Diagnostic Data collected for third-party advertising + analytics (AdMob); Crash Data for analytics + app functionality; User ID and Purchase History for app functionality (RevenueCat entitlement). Linked to user: No for all. Tracking: No — iOS ads are non-personalised on every request, no ATT prompt, PrivacyInfo.xcprivacy NSPrivacyTracking=false with no tracking domains.
 - Content rights: does not use third-party content (original task text).
 - Export compliance: no non-exempt encryption (standard HTTPS only).
 - Sign-in: none. Demo account: not required.
