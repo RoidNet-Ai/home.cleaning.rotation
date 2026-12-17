@@ -15,19 +15,24 @@ import sys
 
 META = pathlib.Path('fastlane/metadata')
 
-# Words that only ever belonged to the app the template was cut from.
+# Words that could never describe a real product, only a template that was cut
+# from a different one.
+#
+# This list used to carry subject words - "cleaning schedule", "142 tasks",
+# "chore list", "room-by-room", "housework" - which are not template copy in a
+# cleaning app, they are what the app is. It failed a correct listing on Dec 17
+# 2026 for exactly that reason: the guard reported 19 problems in this repo's
+# own copy, every one of them the app describing itself. A marker is only safe
+# when no app in the fleet could legitimately write it: another product's brand,
+# an unfilled field, lorem text, or a note to the copywriter.
 TEMPLATE_MARKERS = [
-    'cleaning schedule',
-    'cleaning reminder',
-    'room-by-room',
-    '142 tasks',
-    'guests never surprise',
-    '15 minutes is enough',
-    'housework',
-    'chore list',
-    'move-out checklist',
-    "commercial driver's license",
+    'commercial driver\'s license',
     'knowledge-test prep',
+    'your app name here',
+    'describe your app here',
+    'insert description',
+    'todo: rewrite',
+    'template copy',
 ]
 
 # A placeholder that must be filled before a listing can ship.
