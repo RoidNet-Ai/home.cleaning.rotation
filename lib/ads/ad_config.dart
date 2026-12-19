@@ -53,12 +53,12 @@ class AdConfig {
   /// Capture builds only: the store set is photographed on a device, and a
   /// live ad is not part of the app a buyer is looking at. The screenshot job
   /// passes --dart-define=CAPTURE_MODE=true; every other build leaves ads on.
-  static const bool captureMode = bool.fromEnvironment('CAPTURE_MODE');
+  static const bool captureMode =
+      bool.fromEnvironment('CAPTURE_MODE') && !kReleaseMode;
 
   static bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
   static String get appId => isIos ? iosAppId : androidAppId;
-
 
   /// Proof builds (ADMOB_PROOF=true) serve Google's public test units so the
   /// Ads serve check can prove the ad path end to end: SDK ready, request made,
