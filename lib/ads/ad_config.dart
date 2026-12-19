@@ -48,7 +48,7 @@ class AdConfig {
   /// Ads are non-personalised on iOS, always: no tracking permission is asked
   /// for and no advertising identifier is used, so the app needs no prompt and
   /// no tracking declaration.
-  static bool nonPersonalized = false;
+  static bool nonPersonalized = true;
 
   /// Capture builds only: the store set is photographed on a device, and a
   /// live ad is not part of the app a buyer is looking at. The screenshot job

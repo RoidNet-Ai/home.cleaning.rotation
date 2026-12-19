@@ -21,7 +21,7 @@ abstract final class FullScreenAds {
       kIsWeb || !AdConfig.isConfigured || ProStore.instance.pro || _showing;
 
   static AdRequest get _request =>
-      AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized);
+      AdRequest(nonPersonalizedAds: true);
 
   static void _closed(String kind) {
     _showing = false;
