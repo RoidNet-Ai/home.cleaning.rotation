@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,7 +26,10 @@ import 'upgrade/pro_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (const bool.fromEnvironment('CAPTURE_MODE')) await _seedCapture();
+  // A capture build seeds its own data; a release build can never be one.
+  if (const bool.fromEnvironment('CAPTURE_MODE') && !kReleaseMode) {
+    await _seedCapture();
+  }
   unawaited(AdsInit.start().then((_) => FullScreenAds.preloadAll()));
   unawaited(ProStore.instance.start());
   unawaited(Reminder.init());
