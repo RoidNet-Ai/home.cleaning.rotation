@@ -24,6 +24,12 @@ import 'services/reminder.dart';
 import 'ui_shared.dart';
 import 'upgrade/pro_store.dart';
 
+/// One platform lookup for the life of the process: a future made inside
+/// build() starts again on every rebuild, so the widget behind it drops back to
+/// waiting on a theme change, a rotation or a keyboard opening.
+final Future<PackageInfo> _roidnetPackageInfo = PackageInfo.fromPlatform();
+
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // A capture build seeds its own data; a release build can never be one.
@@ -2150,7 +2156,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   ),
                   const SizedBox(height: 14),
                   FutureBuilder<PackageInfo>(
-                    future: PackageInfo.fromPlatform(),
+                    future: _roidnetPackageInfo,
                     builder: (context, snap) {
                       final v = snap.data == null
                           ? ''
