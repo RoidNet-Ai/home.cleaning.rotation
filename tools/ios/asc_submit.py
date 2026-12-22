@@ -139,7 +139,7 @@ if shot_problems:
 # Manual release: Muhammad releases after approval himself.
 st, d = call('PATCH', f"/v1/appStoreVersions/{ver['id']}", {'data': {
     'type': 'appStoreVersions', 'id': ver['id'],
-    'attributes': {'releaseType': 'MANUAL'}}})
+    'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
 print('RELEASE_TYPE MANUAL', st)
 # Original questions: no third-party content (Apple required attribute).
 st, d = call('PATCH', f'/v1/apps/{app}', {'data': {
