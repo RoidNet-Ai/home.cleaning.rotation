@@ -117,7 +117,7 @@ if MODE == 'apply':
         if v['attributes'].get('versionString') == '1.0' and v['attributes'].get('releaseType') != 'MANUAL':
             st, d = call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {
                 'type': 'appStoreVersions', 'id': v['id'],
-                'attributes': {'releaseType': 'MANUAL', 'copyright': '2026 RoidNet'}}})
+                'attributes': {'releaseType': 'AFTER_APPROVAL', 'copyright': '2026 RoidNet'}}})
             print('RELEASE_TYPE MANUAL', st)
     st, d = call('PATCH', f'/v1/apps/{app}', {'data': {
         'type': 'apps', 'id': app,

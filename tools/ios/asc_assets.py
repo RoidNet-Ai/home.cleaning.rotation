@@ -136,7 +136,7 @@ def apply_footer(app,ver):
 def apply_metadata(app,ver):
     ok=True
     # Copyright + manual release on the version itself.
-    st,d=call('PATCH',f"/v1/appStoreVersions/{ver['id']}",{'data':{'type':'appStoreVersions','id':ver['id'],'attributes':{'copyright':'2026 RoidNet','releaseType':'MANUAL'}}})
+    st,d=call('PATCH',f"/v1/appStoreVersions/{ver['id']}",{'data':{'type':'appStoreVersions','id':ver['id'],'attributes':{'copyright':'2026 RoidNet','releaseType':'AFTER_APPROVAL'}}})
     print('VERSION_COPYRIGHT_MANUAL',st); ok=ok and st<300
     infos=getall(f"/v1/apps/{app['id']}/appInfos")
     ilocs={}

@@ -391,7 +391,7 @@ def main():
             client.call('PATCH', '/v1/appStoreVersions/%s' % ver,
                         {'data': {'type': 'appStoreVersions', 'id': ver,
                                   'attributes': {'copyright': '2026 RoidNet',
-                                                 'releaseType': 'MANUAL'}}})
+                                                 'releaseType': 'AFTER_APPROVAL'}}})
             say('version', 'copyright 2026 RoidNet + MANUAL release set')
         except RuntimeError as e:
             say('skipped', 'copyright/manual patch: %s' % e)
