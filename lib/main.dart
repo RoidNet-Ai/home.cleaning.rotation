@@ -1191,7 +1191,26 @@ class GuestPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final data = ref.watch(rotationProvider).requireValue;
+    final rotation = ref.watch(rotationProvider);
+    // This page can be built before the rotation has loaded: a deep link, a
+    // notification that opens a route, or route restoration reaches it without
+    // the shell having rendered first. Shell guards the same provider; this
+    // page asserted instead, and requireValue on an AsyncLoading throws.
+    if (rotation.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!rotation.hasValue) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.guestTitle)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(l.loadProblem, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
+    final data = rotation.requireValue;
     final plan = guestPlan(rooms, data);
     // Free tier: first two guest packs; the kitchen pack needs Pro/rewarded.
     final freePlan = plan
