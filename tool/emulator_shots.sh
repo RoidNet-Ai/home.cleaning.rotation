@@ -24,17 +24,33 @@ import re, sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse('/tmp/ui.xml').getroot()
 except Exception:
-    sys.exit(0)
+    sys.exit(4)
 pat = re.compile(sys.argv[1])
+clipped = False
 for node in root.iter('node'):
     text = (node.get('text') or '') + ' ' + (node.get('content-desc') or '')
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if not (text.strip() and pat.search(text) and m):
         continue
-    print((int(m.group(1)) + int(m.group(3))) // 2,
-          (int(m.group(2)) + int(m.group(4))) // 2)
-    break
+    x1, y1, x2, y2 = (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)))
+    # The dump's window ends at the navigation bar's top edge and an immersive
+    # app paints underneath it, so a label down there comes back clipped to
+    # nothing. That is not the same as absent: exit 3 says "it is there but the
+    # viewport ate it", and the walk scrolls by the inset before refusing.
+    if x2 - x1 < 2 or y2 - y1 < 2:
+        clipped = True
+        continue
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+    sys.exit(0)
+sys.exit(3 if clipped else 4)
 PY
+}
+
+inset_px() {  # the navigation bar's height in px, from this device's own density
+  local dpi
+  dpi=$(adb shell wm density 2>/dev/null | sed -n 's/.*: *//p' | tr -dc '0-9')
+  [ -z "$dpi" ] && dpi=288
+  echo $(( 48 * dpi / 160 ))
 }
 
 # Prints "x y" for the nth checkable node on screen (0-based).
@@ -66,8 +82,8 @@ PY
 wait_node() {
   local pattern="$1" limit="${2:-150}" t=0 coords
   while [ "$t" -lt "$limit" ]; do
-    coords=$(find_node "$pattern")
-    if [ -n "$coords" ]; then echo "'$pattern' on screen after ${t}s"; return 0; fi
+    coords=$(find_node "$pattern"); rc=$?
+    if [ "$rc" -eq 0 ]; then echo "'$pattern' on screen after ${t}s"; return 0; fi
     sleep 3; t=$((t + 3))
   done
   echo "'$pattern' never appeared"; return 1
@@ -77,7 +93,7 @@ wait_node() {
 # fraction of the screen (fx fy, 0-1). Every tap goes through here so a missed
 # dump never turns into a silent no-op.
 tapw() {
-  local pattern="$1" fx="${2:-0.5}" fy="${3:-0.5}" wait="${4:-3}" tries="${5:-3}" coords
+  local pattern="$1" fx="${2:-0.5}" fy="${3:-0.5}" wait="${4:-3}" tries="${5:-3}" coords rc=0
   local t=0
   while [ "$t" -lt "$tries" ]; do
     coords=$(find_node "$pattern")
@@ -89,6 +105,20 @@ tapw() {
     fi
     sleep 2; t=$((t + 1))
   done
+  if [ "$rc" -eq 3 ]; then
+    local ins W H
+    ins=$(inset_px)
+    read W H <<EOF2
+$(adb shell wm size | sed 's/.*: //' | tr 'x' ' ')
+EOF2
+    echo "tapw '$pattern': the label is in the dump but the viewport clipped it to nothing - scrolling $ins px (48 dp at this density) and reading again"
+    adb shell input swipe $((W/2)) $((H*3/5)) $((W/2)) $((H*3/5 - ins)) 400 || true
+    sleep 2
+    coords=$(find_node "$pattern")
+    if [ -n "$coords" ]; then
+      echo "tap '$pattern' at $coords"; adb shell input tap $coords || true; sleep "$wait"; return 0
+    fi
+  fi
   echo "tapw '$pattern': no node matched - the screen is not the one this step expects"
   adb exec-out screencap -p > "/tmp/missed_${pattern// /_}.png" || true
   echo "dumped the screen to /tmp/missed_${pattern// /_}.png; stopping rather than tapping a guessed point"
