@@ -45,8 +45,11 @@ tapw() {
   local size w h x y
   size=$(adb shell wm size | tr -d '\r' | awk -F'[: ]+' '{print $NF}')
   w=${size%x*}; h=${size#*x}
-  x=$(python3 -c "print(int($w*$fx))"); y=$(python3 -c "print(int($h*$fy))")
-  echo "no node for '$pattern', tapping $x,$y"; adb shell input tap "$x" "$y" || true; sleep "$wait"
+  echo "tapw '$pattern': no node matched - the screen is not the one this step expects"
+  adb exec-out screencap -p > "/tmp/missed_${pattern// /_}.png" || true
+  echo "dumped the screen to /tmp/missed_${pattern// /_}.png; stopping rather than tapping a guessed point"
+  exit 1
+sleep "$wait"
 }
 echo "waiting for device"; adb wait-for-device
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
